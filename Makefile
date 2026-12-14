@@ -1,9 +1,24 @@
-.PHONY: verify test build
+.PHONY: verify lint typecheck test build dev
 
-verify: test build
+BIN := node_modules/.bin
 
-test:
-	node --test tests/*.test.mjs
+verify: lint typecheck test build
 
-build:
-	rm -rf target/site && node site/build.mjs target/site
+node_modules: package-lock.json
+	npm ci
+	@touch node_modules
+
+lint: node_modules
+	$(BIN)/eslint .
+
+typecheck: node_modules
+	$(BIN)/tsc --noEmit
+
+test: node_modules
+	$(BIN)/vitest run
+
+build: node_modules
+	$(BIN)/vite build
+
+dev: node_modules
+	$(BIN)/vite

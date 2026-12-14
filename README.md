@@ -20,10 +20,19 @@ security model, what runs where, and the phases.
 
 ## Develop
 
+Vite, React and TypeScript; Node 24 or later.
+
 ```sh
-make verify          # tests and a build into target/site
+make verify          # lint, typecheck, tests, and a build into target/site
+make dev             # the dev server, at http://localhost:5173/
 GOOGLE_WEB_CLIENT_ID=… make build
 ```
+
+`npm ci` installs exactly the lockfile, with install scripts off
+(`.npmrc`). Every page carries a strict Content-Security-Policy: only the
+site's own scripts and styles, and connections to `www.googleapis.com` alone.
+`public/privacy.html` is served as-is at `/tax-portal/privacy.html`; the
+OAuth consent screen links to it.
 
 The client ID is a repository variable (`GOOGLE_WEB_CLIENT_ID`), not a
 secret: a browser client has none.
