@@ -254,8 +254,11 @@ Rules for the script:
 - **Status.** Each run writes `apps-script/status.json`, holding each
   source's last success and last error. The portal's collector view shows it
   beside `collector-status.json`. A source past its schedule is marked stale.
-- **Key expiry.** Some providers do not document whether their keys expire;
-  Alpaca's documentation, for one, does not say. Phase 6's exit check is the
+- **Key scope and expiry.** Before a provider moves, phase 6 confirms that
+  its key can be issued read-only; one that cannot stays on the Mac. Some
+  providers do not document whether their keys expire; Alpaca's
+  documentation, for one, says neither whether its keys expire nor whether
+  they can be read-only. Phase 6's exit check is the
   first verification, and the status file catches a key that stops working
   later. A source whose key fails goes back to the Mac.
 
@@ -265,7 +268,7 @@ table lives in the owner's Drive, next to `collector.json`, not here.
 
 | How the provider signs in | Pulled without the Mac? | Runs (phase 2) | Target |
 |---|---|---|---|
-| API key that does not expire (for example Alpaca) | Yes | Mac | Apps Script in the owner's Google account |
+| API key that does not expire and can be issued read-only | Yes | Mac | Apps Script in the owner's Google account. Alpaca qualifies only if its key can be scoped read-only; otherwise it stays on the Mac. |
 | OAuth whose refresh needs a person: Schwab's refresh token lasts 7 days ([schwab-py notes](https://schwab-py.readthedocs.io/en/latest/_sources/getting-started.rst.txt)); E*TRADE's token ends at midnight US Eastern ([token renewal](https://apisb.etrade.com/docs/api/authorization/renew_access_token.html)) | No | Mac | Mac |
 | An export the owner downloads (CSV, a statement snapshot) | Yes, once the file is in Drive | Mac | The portal parses a file dropped in the data root's inbox |
 | A portal session kept in the Keychain | No | Mac | Mac |
