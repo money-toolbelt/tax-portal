@@ -1,12 +1,22 @@
 name: Pages
 
-# The site: fixed files from site/, never data. The web client ID is the
-# site's public name at Google (a repository variable, not a secret); without
-# it the site still deploys and its sign-in says it is not set up.
+# The site: the app built from this repository, never data. The web client ID
+# is the site's public name at Google (a repository variable, not a secret);
+# without it the site still deploys and its sign-in says it is not set up.
 on:
   push:
     branches: [main]
-    paths: [site/**, .github/workflows/pages.yml]
+    paths:
+      - index.html
+      - public/**
+      - src/**
+      - demo/**
+      - tools/**
+      - vite.config.ts
+      - package.json
+      - package-lock.json
+      - .nvmrc
+      - .github/workflows/pages.yml
   workflow_dispatch:
 
 permissions:
@@ -32,8 +42,17 @@ jobs:
         with:
           persist-credentials: false
 
+      # No dependency cache in the deploy job: what ships is built from the
+      # lockfile alone.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
       - name: build
-        run: node site/build.mjs target/site
+        run: |
+          npm ci
+          npm run build
         env:
           GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
 

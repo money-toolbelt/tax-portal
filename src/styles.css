@@ -1,0 +1,17 @@
+:root {
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+  color-scheme: light dark;
+}
+.page {
+  max-width: 56rem;
+  margin: 2rem auto;
+  padding: 0 1rem;
+}
+.foot {
+  margin-top: 2rem;
+  font-size: 0.9em;
+}
+code {
+  font-size: 0.95em;
+}
