@@ -2,6 +2,8 @@ import { useMemo } from "react";
 import { today, type Engine } from "../engine/engine";
 import { checkFiles, scenarioYears } from "../schemas";
 import { Notice, Section } from "./ui";
+import { EstimateOverview } from "./overview/EstimateOverview";
+import "./overview/overview.css";
 import { Value } from "./Value";
 
 /** The estimate for the newest scenario in the data root, or what stands in its way. */
@@ -52,20 +54,18 @@ export function EstimateView({ engine, files }: { engine: Engine; files: Record<
           <p>{result.message}</p>
         </Notice>
       )}
-      {result.kind === "ok" && <EstimateSummary estimate={result.estimate} />}
-      {scenario !== null && (
-        <Section title={`Scenario inputs, ${year}`} aside={<code className="muted">{path}</code>}>
-          <Value value={scenario} />
-        </Section>
-      )}
+      {result.kind === "ok" && <EstimateOverview est={result.estimate} />}
+      {scenario !== null &&
+        (result.kind === "ok" ? (
+          <details className="inputs">
+            <summary>Scenario inputs, {year}</summary>
+            <Value value={scenario} />
+          </details>
+        ) : (
+          <Section title={`Scenario inputs, ${year}`} aside={<code className="muted">{path}</code>}>
+            <Value value={scenario} />
+          </Section>
+        ))}
     </>
-  );
-}
-
-function EstimateSummary({ estimate }: { estimate: import("../types").Estimate }) {
-  return (
-    <Section title={`Estimate, ${estimate.tax_year}`} aside={<span className="muted">as of {estimate.as_of}</span>}>
-      <Value value={{ total_tax: estimate.total_tax?.amount, balance: estimate.balance?.amount?.amount }} />
-    </Section>
   );
 }

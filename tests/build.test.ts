@@ -44,6 +44,14 @@ describe("vite build", { timeout: 60_000 }, () => {
     await expect(built("not-an-id")).rejects.toThrow(/not a Google web client ID/);
   });
 
+  test("the engine ships once, inside the JavaScript: no .wasm file to fetch", async () => {
+    const out = await built("");
+    const assets = readdirSync(join(out, "assets"));
+    expect(assets.filter((f) => f.endsWith(".wasm"))).toEqual([]);
+    const engineChunk = assets.find((f) => /^wasm-.*\.js$/.test(f)) as string;
+    expect(readFileSync(join(out, "assets", engineChunk), "utf8")).not.toMatch(/_bg\.wasm['"],\s*import\.meta\.url/);
+  });
+
   test("the privacy page is served beside the app, with its own policy", async () => {
     const out = await built("");
     expect(readdirSync(out)).toEqual(expect.arrayContaining(["index.html", "privacy.html", "site.css", "assets"]));

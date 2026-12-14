@@ -108,7 +108,21 @@ export function App({ auth }: { auth: Auth }) {
 /** The engine's views wait for it; a view that does not use it never does. */
 function NeedsEngine({ engine, children }: { engine: EngineState; children: (e: Engine) => ReactNode }) {
   if (engine.kind === "loading") return <Notice title="Loading the engine…" />;
-  if (engine.kind === "error") return <Notice title="The engine did not load">{engine.message}</Notice>;
+  if (engine.kind === "error") {
+    return (
+      <Notice
+        title="The engine did not load"
+        action={
+          <button type="button" onClick={() => location.reload()}>
+            Try again
+          </button>
+        }
+      >
+        <p>{engine.message}</p>
+        <p className="muted small">If the site changed since this page opened, reloading it fetches the new engine.</p>
+      </Notice>
+    );
+  }
   return <>{children(engine.engine)}</>;
 }
 

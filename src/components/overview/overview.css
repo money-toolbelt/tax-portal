@@ -1,0 +1,487 @@
+/* Styles of the views ported from the predecessor's frontend
+   (src/styles.css there), for its class names. Its design tokens are mapped
+   onto this site's, so both look like one page. */
+.dashboard {
+  --surface: var(--bg);
+  --surface-2: var(--panel);
+  --surface-3: var(--line);
+  --line-strong: var(--line);
+  --text: var(--fg);
+  --text-muted: var(--muted);
+  --text-faint: var(--muted);
+  --accent-strong: var(--accent);
+  --accent-soft: color-mix(in srgb, var(--accent) 12%, transparent);
+  --ok-soft: color-mix(in srgb, var(--ok) 12%, transparent);
+  --warn-soft: color-mix(in srgb, var(--warn) 14%, transparent);
+  --bad-soft: color-mix(in srgb, var(--bad) 12%, transparent);
+  --border: var(--line);
+  --font-ui: inherit;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --text-base: 1rem;
+  --text-sm: 0.9rem;
+  --text-xs: 0.8rem;
+  --text-h1: 1.4rem;
+  --text-h2: 1.05rem;
+  --radius-sm: 4px;
+  --radius: 6px;
+  --radius-lg: 10px;
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.05), 0 1px 3px rgba(0, 0, 0, 0.04);
+  --shadow-2: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.dashboard {
+  max-width: 1000px;
+  margin: 0 auto;
+}
+
+.synced-note {
+  margin: 0.5rem 0 0;
+  font-size: 0.8rem;
+}
+
+.synced-note > summary {
+  opacity: 0.55;
+  cursor: pointer;
+}
+
+.synced-detail {
+  margin: 0.35rem 0 0;
+  padding-left: 1.1rem;
+  opacity: 0.75;
+  line-height: 1.5;
+}
+
+.section-right {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+}
+
+.section-title {
+  font-size: var(--text-h2);
+  margin: 0;
+  font-weight: 650;
+}
+
+.section-sub {
+  margin: 2px 0 0;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.tile {
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--line-strong);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+}
+
+.tile-value {
+  font-size: 24px;
+  font-weight: 680;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.tile-label {
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.tile-hint {
+  font-size: var(--text-xs);
+  color: var(--text-faint);
+  margin-top: 4px;
+}
+
+.tile-ok {
+  border-left-color: var(--ok);
+}
+
+.tile-warn {
+  border-left-color: var(--warn);
+}
+
+.tile-bad {
+  border-left-color: var(--bad);
+}
+
+.tile-accent {
+  border-left-color: var(--accent);
+}
+
+.tile-muted {
+  border-left-color: var(--line-strong);
+}
+
+.muted-text {
+  color: var(--text-faint);
+}
+
+.empty {
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius);
+  padding: 16px;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.empty-msg {
+  margin: 0 0 8px;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+.empty-cmd {
+  color: var(--accent-strong);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 2px 8px;
+}
+
+.trend-subhead {
+  margin: 18px 2px 6px;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-muted);
+  letter-spacing: 0.02em;
+}
+
+.trend-bar.is-wages {
+  fill: #3a8f7d;
+}
+
+.trend-bar.is-interest {
+  fill: #4a7fb5;
+}
+
+.trend-bar.is-dividends {
+  fill: #8a6bb0;
+}
+
+.trend-bar.is-capital {
+  fill: #c8973f;
+}
+
+.trend-bar.is-schedule-e {
+  fill: #6f9e56;
+}
+
+.trend-key.is-wages .trend-swatch-box {
+  background: #3a8f7d;
+}
+
+.trend-key.is-interest .trend-swatch-box {
+  background: #4a7fb5;
+}
+
+.trend-key.is-dividends .trend-swatch-box {
+  background: #8a6bb0;
+}
+
+.trend-key.is-capital .trend-swatch-box {
+  background: #c8973f;
+}
+
+.trend-key.is-schedule-e .trend-swatch-box {
+  background: #6f9e56;
+}
+
+.income-src {
+  margin-top: 8px;
+}
+
+.income-bar {
+  display: flex;
+  height: 22px;
+  border-radius: 6px;
+  overflow: hidden;
+  margin-bottom: 12px;
+  background: var(--surface-2, #1c2230);
+}
+
+.income-seg {
+  height: 100%;
+}
+
+.swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  margin-right: 8px;
+  vertical-align: middle;
+}
+
+.income-seg.is-wages,
+.swatch.is-wages {
+  background: #3a8f7d;
+}
+
+.income-seg.is-interest,
+.swatch.is-interest {
+  background: #4a7fb5;
+}
+
+.income-seg.is-dividends,
+.swatch.is-dividends {
+  background: #8a6bb0;
+}
+
+.income-seg.is-capital,
+.swatch.is-capital {
+  background: #c8973f;
+}
+
+.income-seg.is-schedule-e,
+.swatch.is-schedule-e {
+  background: #6f9e56;
+}
+
+.income-seg.is-estimated {
+  background-image: repeating-linear-gradient(
+    45deg,
+    rgba(255, 255, 255, 0.35) 0 3px,
+    transparent 3px 7px
+  );
+}
+
+.skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 6px 0;
+}
+
+.skeleton-row {
+  height: 14px;
+  border-radius: 6px;
+  background: linear-gradient(
+    90deg,
+    var(--surface-2, rgba(127, 127, 127, 0.12)) 25%,
+    var(--surface-3, rgba(127, 127, 127, 0.22)) 45%,
+    var(--surface-2, rgba(127, 127, 127, 0.12)) 65%
+  );
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-row {
+    animation: none;
+  }
+}
+
+.card-subhead {
+  margin: 14px 0 6px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  opacity: 0.75;
+}
+
+.infotip {
+  position: relative;
+  display: inline-flex;
+  margin-left: 4px;
+  vertical-align: middle;
+}
+
+.infotip-btn {
+  
+  min-width: 24px;
+  min-height: 24px;
+  border-radius: 50%;
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-style: italic;
+  font-family: Georgia, serif;
+  line-height: 1;
+  padding: 0;
+  cursor: help;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.infotip-btn:hover,
+.infotip-btn:focus-visible {
+  color: var(--text);
+  border-color: var(--text-muted);
+}
+
+.infotip-pop {
+  display: none;
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 340px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--line-strong);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+  font-size: 0.8rem;
+  font-weight: 400;
+  line-height: 1.45;
+  text-transform: none;
+  letter-spacing: normal;
+  white-space: normal;
+  z-index: 30;
+}
+
+.infotip-pop-open {
+  display: block;
+}
+
+.subhead-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin: 14px 0 6px;
+}
+
+.subhead-row .card-subhead {
+  margin: 0;
+}
+
+.note-list {
+  margin: 4px 0 0;
+  padding-left: 1.1rem;
+  line-height: 1.55;
+}
+
+.note-list li {
+  margin: 0 0 6px;
+}
+
+.note-list li:last-child {
+  margin-bottom: 0;
+}
+
+.infotip-btn {
+  
+  text-transform: none;
+}
+
+.infotip-pop-wide {
+  max-width: 460px;
+}
+
+.trail {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  text-align: left;
+}
+
+.trail-row {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+
+.trail-k {
+  flex: 0 0 4.2em;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.trail-stale {
+  color: var(--warn);
+}
+
+.trail-sub {
+  margin-top: 6px;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.trail-list {
+  margin: 2px 0 0;
+  padding-left: 1.1rem;
+  line-height: 1.45;
+}
+
+.figure-trail {
+  display: inline-flex;
+  vertical-align: middle;
+}
+
+.figure-list li {
+  padding: 1px 4px;
+  border-radius: var(--radius-sm);
+}
+
+.figure-list li.figure-focus {
+  background: var(--accent-soft, var(--surface-2));
+  outline: 1px solid var(--accent-strong);
+  opacity: 1;
+}
+
+.revisit-list .note-list {
+  font-size: var(--text-sm);
+}
+
+.decision-detail .note-list {
+  margin-top: 0;
+}
+
+.form-label .muted-text {
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.snapshot-sources h4.trail-sub {
+  margin: 4px 0 2px;
+  font-weight: normal;
+}
+
+.forms-from .figure-trail {
+  margin-left: 4px;
+}
+
+.trail-figure {
+  display: block;
+}
+
+.trail-figure + .trail-figure {
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+
+.trail-path {
+  display: block;
+  margin-bottom: 2px;
+  font-weight: 600;
+}
+
+.split-ladders tr.row-total th {
+  font-weight: 600;
+  border-top: 1px solid var(--border, #2a3140);
+}
