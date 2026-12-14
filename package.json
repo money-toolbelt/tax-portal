@@ -1,0 +1,10 @@
+{
+  "name": "tax-portal",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/",
+    "build": "node site/build.mjs target/site"
+  }
+}
