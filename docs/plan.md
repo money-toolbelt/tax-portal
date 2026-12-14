@@ -146,7 +146,8 @@ The mechanism-vs-policy split works like this:
   in `localStorage`. Re-sign-in is quiet (`prompt=none`).
 - Fetches go with `credentials: "omit"`, `no-referrer` and `no-store`.
 - A strict Content-Security-Policy limits `connect-src` to
-  `https://www.googleapis.com` and `https://oauth2.googleapis.com`.
+  `https://www.googleapis.com`. The redirect flow never calls
+  `oauth2.googleapis.com`, so the policy leaves it out.
 
 ### Drive scope (decision D1: `drive.file`)
 

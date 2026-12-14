@@ -1,0 +1,8 @@
+{
+  "schema": "estimate-scenario/v1",
+  "tax_year": 2026,
+  "filing_status": "single",
+  "note": "invented fixture",
+  "wages": "100000",
+  "federal_withholding_ytd": "12000"
+}

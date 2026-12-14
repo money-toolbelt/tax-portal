@@ -1,0 +1,6 @@
+{
+  "schema": "tax-entities/v1",
+  "entities": [
+    { "id": "example-employer", "name": "Example Employer Inc.", "kind": "employer" }
+  ]
+}
