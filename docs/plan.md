@@ -133,6 +133,7 @@ The mechanism-vs-policy split works like this:
 | Anyone on the internet | The three repositories, the portal's code, demo mode on invented data | Any personal data. No personal file is on Pages or in a repository. |
 | GitHub Actions | Repository code; the public web client ID (a repository variable, not secret) | Drive. No Drive token, provider credential or brokerage key is ever a secret of these repositories. |
 | The portal, in the owner's signed-in browser | Files the app's Cloud project created or was granted (`drive.file`), for about an hour per token | The rest of the owner's Drive |
+| The Apps Script project (phase 6) | Under `drive.file` in the shared Cloud project: the data root, written only under `apps-script/`. Read-only provider keys in its Script Properties. | Anything else in Drive; any key that can trade or move money. It is owned by the owner's account and never shared or deployed. |
 | `taxc` on the Mac | The same `drive.file` set, through its Desktop client sealed in its Keychain vault. Tax Docs, read only, through `gdrv`'s own Mac sign-in, for the document index. Provider CLIs' own Keychain items. | Anything outside the data root and Tax Docs; it never writes to Tax Docs before cutover |
 | Google | What it already holds in Drive | — |
 | Another Google user signing in to the portal | Their own Drive only. The app holds no list of users and no shared data. | The owner's data |
@@ -228,14 +229,35 @@ Decision D3 is **no aggregator**. Collection stays with the family's own
 CLIs on the Mac, which upload to Drive. Apps Script pulls only two kinds of
 source:
 
-- a provider API whose key does not expire (Alpaca's trading API is one
-  example);
+- a provider API whose key does not expire **and can be issued read-only**;
 - public records that need no sign-in.
 
-Some providers do not document whether their keys expire; Alpaca's
-documentation, for one, does not say. So phase 6's exit check doubles as
-that verification: a source whose key stops working unattended goes back to
-the Mac.
+Everything else stays on the Mac: Gmail attachments, portal sign-ins, and
+any provider that offers no read-only key.
+
+Rules for the script:
+
+- **Credentials.** Only a read-only key goes into Script Properties. A key
+  that can place orders or move money stays in the Mac's Keychain. The
+  script is owned by the owner's Google account. It is never shared, never
+  deployed as a web app or API executable, and holds no other secret.
+- **Drive access.** The script runs in the same standard Cloud project as
+  the portal and `taxc`, not Apps Script's default project. Its manifest
+  lists `drive.file` and the fetch scope only, so under D1 it sees the data
+  root and nothing else. Phase 6 first checks that a file the script writes
+  is visible to the portal and to `taxc`. If it is not, the script writes
+  nothing and the source stays on the Mac. It never falls back to a broader
+  Drive scope.
+- **One writer per file.** The script writes only under the data root's
+  `apps-script/` folder, one file per source. `taxc` never writes there, and
+  the script writes nowhere else.
+- **Status.** Each run writes `apps-script/status.json`, holding each
+  source's last success and last error. The portal's collector view shows it
+  beside `collector-status.json`. A source past its schedule is marked stale.
+- **Key expiry.** Some providers do not document whether their keys expire;
+  Alpaca's documentation, for one, does not say. Phase 6's exit check is the
+  first verification, and the status file catches a key that stops working
+  later. A source whose key fails goes back to the Mac.
 
 The table classifies provider CLIs by how they sign in, which decides where
 they can run. Which providers a household uses is policy: the per-provider
@@ -249,7 +271,7 @@ table lives in the owner's Drive, next to `collector.json`, not here.
 | A portal session kept in the Keychain | No | Mac | Mac |
 | A browser behind bot protection | No | Mac | Mac |
 | Public records, no sign-in | Yes | Mac | Apps Script, where the site accepts requests from Google's servers; otherwise the Mac |
-| Documents in Google Drive or Gmail | Yes | Mac (index) | Apps Script for Gmail attachments |
+| Documents in Google Drive or Gmail | Yes | Mac (index) | Mac (`gdrv` for Drive, `gro` for Gmail attachments) |
 
 ### Aggregators considered for D3
 
@@ -392,4 +414,4 @@ Each decision is asked one at a time, and its answer is recorded here.
 |---|---|---|---|
 | D1 | Drive scope for the portal and collector | `drive.file`, with a migrated, app-created data root | `drive.file`; documents indexed and linked, not copied (2026-12-14) |
 | D2 | A model in the portal | A now (the original recommendation also offered B as an experiment) | None: no subscription route exists for third-party sites (2026-12-14) |
-| D3 | An aggregator for no-Mac pulls, and where it runs | No aggregator; Apps Script only for keys that do not expire and public records | No aggregator, no exception; own CLIs on the Mac (2026-12-14) |
+| D3 | An aggregator for no-Mac pulls, and where it runs | No aggregator; Apps Script only for read-only keys that do not expire, and public records | No aggregator, no exception; own CLIs on the Mac (2026-12-14) |
