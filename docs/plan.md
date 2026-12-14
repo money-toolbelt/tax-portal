@@ -32,7 +32,13 @@ through the full `drive` scope. This plan calls it "the predecessor".
    a browser session or the Keychain run on the Mac, which uploads results to
    Drive (the creator-portal pattern). A source reachable without the Mac
    moves off it, and never to a public repository's Actions.
-4. **The predecessor keeps working until cutover.** Nothing retires until
+4. **Free services only, or our own.** A service qualifies only if it is
+   free permanently at one household's scale, with no card on file and no
+   billing account: GitHub Pages, public-repository Actions, Google Drive,
+   Google Cloud's free OAuth and Drive API quota, Apps Script on a consumer
+   account. A free trial, a time-limited free tier or a capped tier the
+   household outgrows does not qualify.
+5. **The predecessor keeps working until cutover.** Nothing retires until
    the [cutover criteria](#7-migration-and-cutover) hold.
 
 ## 1. Architecture
@@ -207,8 +213,29 @@ browser.
 
 The Google-account option is an Apps Script project with a time-driven
 trigger. Its secret sits in Script Properties, and it writes JSON straight to
-the data root. A private repository with a scheduled workflow is the
-fallback.
+the data root. A consumer account's quotas are free and far above one
+household's needs:
+
+- 20,000 URL fetches a day;
+- 6 minutes per run;
+- 90 minutes of trigger time a day.
+
+([quotas](https://developers.google.com/apps-script/guides/services/quotas)).
+Apps Script can call only real APIs. It cannot drive a portal sign-in or a
+second factor.
+
+Decision D3 is **no aggregator**. Collection stays with the family's own
+CLIs on the Mac, which upload to Drive. Apps Script pulls only two kinds of
+source:
+
+- a provider API whose key does not expire (Alpaca's trading API is one
+  example);
+- public records that need no sign-in.
+
+Some providers do not document whether their keys expire; Alpaca's
+documentation, for one, does not say. So phase 6's exit check doubles as
+that verification: a source whose key stops working unattended goes back to
+the Mac.
 
 The table classifies provider CLIs by how they sign in, which decides where
 they can run. Which providers a household uses is policy: the per-provider
@@ -216,28 +243,31 @@ table lives in the owner's Drive, next to `collector.json`, not here.
 
 | How the provider signs in | Pulled without the Mac? | Runs (phase 2) | Target |
 |---|---|---|---|
-| API key that does not expire (for example Alpaca; Coinbase's view-only CDP keys) | Yes | Mac | Apps Script in the owner's Google account, or an aggregator |
-| OAuth whose refresh needs a person: Schwab's refresh token lasts 7 days ([schwab-py notes](https://schwab-py.readthedocs.io/en/latest/_sources/getting-started.rst.txt)); E*TRADE's token ends at midnight US Eastern ([token renewal](https://apisb.etrade.com/docs/api/authorization/renew_access_token.html)) | No, not through the provider's own API | Mac | An aggregator |
+| API key that does not expire (for example Alpaca) | Yes | Mac | Apps Script in the owner's Google account |
+| OAuth whose refresh needs a person: Schwab's refresh token lasts 7 days ([schwab-py notes](https://schwab-py.readthedocs.io/en/latest/_sources/getting-started.rst.txt)); E*TRADE's token ends at midnight US Eastern ([token renewal](https://apisb.etrade.com/docs/api/authorization/renew_access_token.html)) | No | Mac | Mac |
 | An export the owner downloads (CSV, a statement snapshot) | Yes, once the file is in Drive | Mac | The portal parses a file dropped in the data root's inbox |
-| A portal session kept in the Keychain | Only where an aggregator covers the provider | Mac | An aggregator where it covers the provider; otherwise the Mac |
+| A portal session kept in the Keychain | No | Mac | Mac |
 | A browser behind bot protection | No | Mac | Mac |
-| Public records, no sign-in | Yes | Mac | Mac (little to gain from moving it) |
+| Public records, no sign-in | Yes | Mac | Apps Script, where the site accepts requests from Google's servers; otherwise the Mac |
 | Documents in Google Drive or Gmail | Yes | Mac (index) | Apps Script for Gmail attachments |
 
-The aggregator candidates are below. The evaluation itself is a separate,
-open piece of work; its result decides **D3**.
+### Aggregators considered for D3
 
-| Aggregator | Personal use | Cost | Unattended |
-|---|---|---|---|
-| SnapTrade Personal | Yes | $0, up to 20 connections | Yes |
-| Plaid Trial | Hobbyist use allowed | $0, 10 production connections | Yes |
+None is free permanently at one household's scale. Neither SnapTrade nor
+Plaid documents realized gains or 1099 detail, so the brokers' 1099s would
+still come through the CLIs either way.
 
-- SnapTrade's coverage, including which brokerages are read-only, is in its
-  [broker guide](https://docs.snaptrade.com/docs/broker-access-guide). Its
-  personal tier is described [here](https://snaptrade.com/personal).
-- Plaid's free trial covers Investments, Liabilities and Transactions. It
-  does not cover payroll income
-  ([billing](https://plaid.com/docs/account/billing/)).
+| Aggregator | Why it does not qualify |
+|---|---|
+| SnapTrade Personal | $0 with no card and 20 connections. Its docs say Personal is "currently completely free" ([billing](https://docs.snaptrade.com/docs/billing)) and "free for a limited time" ([pricing](https://snaptrade.com/pricing)). It holds the broker tokens and a copy of the data. |
+| Plaid Trial | 10 production connections for the team's lifetime. Removing one does not free a slot ([billing](https://plaid.com/docs/account/billing/)). |
+| SimpleFIN Bridge | Paid: $15 a year ([bridge](https://bridge.simplefin.org)) |
+| Teller | Banks only; terms for personal use not published ([teller.io](https://teller.io/)) |
+| Akoya, MX, Finicity | No free production tier |
+
+Brokers' own free OAuth APIs do not help with unattended pulls either.
+Schwab's refresh token needs a person every 7 days and E*TRADE's every day,
+so neither can run without someone signing in.
 
 ## 6. A model in the portal (decision D2: none)
 
@@ -351,7 +381,7 @@ at a time.
 | 3. Views | Portal ports of Overview, Estimates (history, changes, split), Accounts, Holdings, Forms, Decisions, Knowledge, Documents, Checklist, and collector status | Each view renders the owner's data; demo-mode screenshots in each pull request |
 | 4. Remote writes | Hand figures with their trail, decisions, facts, checklist skips, registry edits, inbox upload; all confirm before writing | A write that races a collector run is refused and reloads |
 | 5. The rest | Realized-gains export (8949 TXF and CSV), returns ingest, amend, market, deductions | Parity table complete except no-Mac sources |
-| 6. Beyond the Mac | The D3 route for pulls without the Mac, through Apps Script | Sources it covers pull with the Mac off for 7 days |
+| 6. Beyond the Mac | Apps Script pulls of API-key providers and public records into the data root | Each pulls with the Mac off for 7 days; a failure moves that source back to the Mac |
 | 7. Cutover | §7 criteria | The owner confirms |
 
 ## Decisions
@@ -362,4 +392,4 @@ Each decision is asked one at a time, and its answer is recorded here.
 |---|---|---|---|
 | D1 | Drive scope for the portal and collector | `drive.file`, with a migrated, app-created data root | `drive.file`; documents indexed and linked, not copied (2026-12-14) |
 | D2 | A model in the portal | A now (the original recommendation also offered B as an experiment) | None: no subscription route exists for third-party sites (2026-12-14) |
-| D3 | An aggregator for no-Mac pulls, and where it runs | Pending the aggregator evaluation | Open |
+| D3 | An aggregator for no-Mac pulls, and where it runs | No aggregator; Apps Script only for keys that do not expire and public records | No aggregator, no exception; own CLIs on the Mac (2026-12-14) |
