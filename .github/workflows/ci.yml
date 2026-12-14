@@ -24,6 +24,15 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
+      # tax-wasm is built from the tax-engine commit in engine.lock, with
+      # the runner's Rust and a checksum-pinned wasm-pack (scripts/engine.sh).
+      - name: Install Rust
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup target add wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: target/engine/src -> target
       - name: verify
         run: make verify
 

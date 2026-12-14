@@ -175,3 +175,102 @@ button[aria-pressed="true"] {
   padding: 0 1rem;
   font-size: 0.9em;
 }
+.switch {
+  display: flex;
+  gap: 0.25rem;
+}
+.demo-banner {
+  border: 1px dashed var(--warn);
+  border-radius: 8px;
+  padding: 0.6rem 1rem;
+  color: var(--fg);
+}
+.demo-banner strong {
+  color: var(--warn);
+}
+.tabs {
+  display: flex;
+  gap: 1.25rem;
+  border-bottom: 1px solid var(--line);
+  margin: 1rem 0;
+}
+.tabs a {
+  padding: 0.4rem 0;
+  text-decoration: none;
+  color: var(--muted);
+  border-bottom: 2px solid transparent;
+}
+.tabs a[aria-current="page"] {
+  color: var(--fg);
+  border-bottom-color: var(--accent);
+  font-weight: 600;
+}
+.toolbar {
+  display: flex;
+  gap: 1.5rem;
+  align-items: center;
+  margin-bottom: 0.75rem;
+}
+select {
+  font: inherit;
+}
+.small {
+  font-size: 0.88em;
+}
+.params {
+  display: grid;
+  gap: 0.5rem;
+}
+.param {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0.5rem 1rem;
+}
+.param summary {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  cursor: pointer;
+  list-style: none;
+}
+.param summary::before {
+  content: "▸";
+  color: var(--muted);
+}
+.param[open] summary::before {
+  content: "▾";
+}
+.param summary::-webkit-details-marker {
+  display: none;
+}
+.param h3 {
+  font-size: 1rem;
+  margin: 0;
+}
+.param p {
+  margin: 0.35rem 0 0;
+  overflow-wrap: anywhere;
+}
+.param-value {
+  margin-top: 0.4rem;
+}
+.kv {
+  margin: 0;
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.1rem 1.5rem;
+}
+.kv dt {
+  color: var(--muted);
+}
+.kv dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.table.compact {
+  width: auto;
+}
+.table.compact td,
+.table.compact th {
+  padding: 0.15rem 0.75rem 0.15rem 0;
+}

@@ -1,0 +1,27 @@
+{
+  "schema": "tax-entities/v1",
+  "entities": [
+    {
+      "id": "example-employer",
+      "name": "Example Employer Inc. (invented)",
+      "kind": "employer",
+      "expected_forms": ["W-2"],
+      "status": "active",
+      "notes": "Demo household: every name and figure here is invented."
+    },
+    {
+      "id": "sample-brokerage",
+      "name": "Sample Brokerage (invented)",
+      "kind": "brokerage",
+      "expected_forms": ["1099"],
+      "status": "active"
+    },
+    {
+      "id": "demo-bank",
+      "name": "Demo Bank (invented)",
+      "kind": "bank",
+      "expected_forms": ["1099-INT"],
+      "status": "active"
+    }
+  ]
+}

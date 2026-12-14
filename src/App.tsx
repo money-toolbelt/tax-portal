@@ -1,12 +1,42 @@
-import { useCallback, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import type { Auth, AuthState } from "./auth/start";
+import { EstimateView } from "./components/EstimateView";
 import { FilesView } from "./components/FilesView";
+import { ParamsView } from "./components/ParamsView";
 import { Notice } from "./components/ui";
+import { DEMO_LABEL, demoFiles, demoMeta } from "./demo";
+import type { FileMeta } from "./drive/root";
 import { useDataRoot } from "./drive/useDataRoot";
+import type { Engine } from "./engine/engine";
+import { useEngine } from "./engine/useEngine";
+import { scenarioYears } from "./schemas";
+
+export type Source = "demo" | "drive";
+const TABS = [
+  { id: "estimate", name: "Estimate" },
+  { id: "params", name: "Tax-year parameters" },
+  { id: "files", name: "Files" },
+] as const;
+type Tab = (typeof TABS)[number]["id"];
+
+const tabIn = (hash: string): Tab => TABS.find((t) => `#/${t.id}` === hash)?.id ?? "estimate";
+
+function useTab(): [Tab, (t: Tab) => void] {
+  const [tab, setTab] = useState<Tab>(() => tabIn(location.hash));
+  useEffect(() => {
+    const on = () => setTab(tabIn(location.hash));
+    addEventListener("hashchange", on);
+    return () => removeEventListener("hashchange", on);
+  }, []);
+  return [tab, (t) => (location.hash = `#/${t}`)];
+}
 
 export function App({ auth }: { auth: Auth }) {
   const [state, setState] = useState<AuthState>(auth.initial);
+  const [source, setSource] = useState<Source>(auth.initial.kind === "signed-in" ? "drive" : "demo");
   const [account, setAccount] = useState<string | null>(() => auth.account());
+  const [tab, setTab] = useTab();
+  const engine = useEngine();
   const remember = useCallback(
     (email: string | null) => {
       auth.rememberAccount(email);
@@ -21,6 +51,14 @@ export function App({ auth }: { auth: Auth }) {
     <div className="app">
       <header className="top">
         <h1 className="brand">Tax portal</h1>
+        <div className="switch" role="group" aria-label="Whose data">
+          <button type="button" aria-pressed={source === "demo"} onClick={() => setSource("demo")}>
+            {DEMO_LABEL}
+          </button>
+          <button type="button" aria-pressed={source === "drive"} onClick={() => setSource("drive")}>
+            Your Drive
+          </button>
+        </div>
         {state.kind === "signed-in" && (
           <div className="account">
             <span className="muted">{account ?? "Signed in"}</span>
@@ -31,15 +69,59 @@ export function App({ auth }: { auth: Auth }) {
         )}
       </header>
       <main className="page">
-        <p className="lede">
-          A tax workspace that runs in your browser. It reads your own tax data from your own Google Drive and computes
-          here, in the page. There is no server: your data goes only between your browser and Google.
-        </p>
-        <Drive state={state} remember={remember} signIn={signIn} ended={ended} />
+        {source === "demo" ? (
+          <p className="demo-banner" role="note">
+            <strong>{DEMO_LABEL}.</strong> Every name and figure here is made up, and it is bundled with the site. Choose
+            Your Drive and sign in to see your own.
+          </p>
+        ) : (
+          <p className="lede">
+            Your own tax data, read from your Google Drive and computed here, in the page. There is no server: your data
+            goes only between your browser and Google.
+          </p>
+        )}
+        <nav className="tabs" aria-label="Views">
+          {TABS.map((t) => (
+            <a key={t.id} href={`#/${t.id}`} aria-current={tab === t.id ? "page" : undefined} onClick={() => setTab(t.id)}>
+              {t.name}
+            </a>
+          ))}
+        </nav>
+        {engine.kind === "loading" && <Notice title="Loading the engine…" />}
+        {engine.kind === "error" && <Notice title="The engine did not load">{engine.message}</Notice>}
+        {engine.kind === "ready" &&
+          (source === "demo" ? (
+            <Workspace tab={tab} engine={engine.engine} files={demoFiles} meta={demoMeta} />
+          ) : tab === "params" ? (
+            <Workspace tab={tab} engine={engine.engine} files={{}} meta={{}} />
+          ) : (
+            <Drive state={state} remember={remember} signIn={signIn} ended={ended} engine={engine.engine} tab={tab} />
+          ))}
       </main>
-      <Footer />
+      <Footer engine={engine.kind === "ready" ? engine.engine : null} />
     </div>
   );
+}
+
+function Workspace({
+  tab,
+  engine,
+  files,
+  meta,
+}: {
+  tab: Tab;
+  engine: Engine;
+  files: Record<string, string>;
+  meta: Record<string, FileMeta>;
+}) {
+  switch (tab) {
+    case "estimate":
+      return <EstimateView engine={engine} files={files} />;
+    case "params":
+      return <ParamsView engine={engine} initialYear={scenarioYears(files)[0]} />;
+    case "files":
+      return <FilesView meta={meta} read={files} />;
+  }
 }
 
 function Drive({
@@ -47,11 +129,15 @@ function Drive({
   remember,
   signIn,
   ended,
+  engine,
+  tab,
 }: {
   state: AuthState;
   remember: (email: string | null) => void;
   signIn: (otherAccount?: boolean) => void;
   ended: () => void;
+  engine: Engine;
+  tab: Tab;
 }) {
   const button = (label: string, otherAccount = false) => (
     <button type="button" className="primary" onClick={() => signIn(otherAccount)}>
@@ -84,7 +170,16 @@ function Drive({
         </Notice>
       );
     case "signed-in":
-      return <SignedIn token={state.token} remember={remember} ended={ended} otherAccount={button("Use another Google account", true)} />;
+      return (
+        <SignedIn
+          token={state.token}
+          remember={remember}
+          ended={ended}
+          otherAccount={button("Use another Google account", true)}
+          engine={engine}
+          tab={tab}
+        />
+      );
   }
 }
 
@@ -93,11 +188,15 @@ function SignedIn({
   remember,
   ended,
   otherAccount,
+  engine,
+  tab,
 }: {
   token: string;
   remember: (email: string | null) => void;
   ended: () => void;
   otherAccount: ReactNode;
+  engine: Engine;
+  tab: Tab;
 }) {
   const [attempt, setAttempt] = useState(0);
   const data = useDataRoot(token, attempt, ended, remember);
@@ -128,14 +227,23 @@ function SignedIn({
         </Notice>
       );
     case "ready":
-      return <FilesView meta={data.data.meta} read={data.data.files} />;
+      return <Workspace tab={tab} engine={engine} files={data.data.files} meta={data.data.meta} />;
   }
 }
 
-export function Footer() {
+export function Footer({ engine }: { engine: Engine | null }) {
   return (
     <footer className="foot">
       <a href="privacy.html">Privacy policy</a> · <a href="https://github.com/money-toolbelt/tax-portal">Source</a>
+      {engine && (
+        <>
+          {" "}
+          · Engine: tax-wasm {engine.version}, from{" "}
+          <a href={`https://github.com/money-toolbelt/tax-engine/tree/${__ENGINE_COMMIT__}`}>
+            tax-engine {__ENGINE_COMMIT__.slice(0, 7)}
+          </a>
+        </>
+      )}
     </footer>
   );
 }

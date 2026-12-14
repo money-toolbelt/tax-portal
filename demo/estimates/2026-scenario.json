@@ -1,0 +1,30 @@
+{
+  "schema": "estimate-scenario/v1",
+  "tax_year": 2026,
+  "filing_status": "mfj",
+  "note": "Demo household (invented): Avery and Jordan Example. Every figure is a round, made-up number.",
+
+  "wages": "180000",
+  "federal_withholding_ytd": "20000",
+  "planned_additional_withholding": "2000",
+
+  "short_term_gains": "4000",
+  "long_term_gains": "10000",
+  "ordinary_dividends": "3000",
+  "qualified_dividends": "2000",
+  "interest": "1000",
+
+  "itemized": {
+    "medical_paid": "2000",
+    "salt_paid": "12000",
+    "mortgage_interest": "9000",
+    "charitable": "3000"
+  },
+
+  "dependents_ctc": 2,
+  "prior_year": { "total_tax": "22000", "agi": "170000" },
+  "estimated_payments": [
+    { "date": "2026-04-15", "amount": "1000" },
+    { "date": "2026-06-15", "amount": "1000" }
+  ]
+}

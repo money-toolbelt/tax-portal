@@ -1,12 +1,23 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 import { site } from "./tools/site.ts";
+import { wasmBase64 } from "./tools/wasm.ts";
 
 // Served from https://money-toolbelt.github.io/tax-portal/, and from the root
 // of http://localhost:<port>/ in development: each is the sign-in's redirect.
+const engineCommit = readFileSync(new URL("./engine.lock", import.meta.url), "utf8").match(/^commit ([0-9a-f]{40})$/m)?.[1];
+if (!engineCommit) throw new Error("engine.lock names no commit");
+
 export default defineConfig(({ command }) => ({
   base: command === "build" ? "/tax-portal/" : "/",
-  plugins: [react(), site()],
+  plugins: [react(), site(), wasmBase64()],
+  define: { __ENGINE_COMMIT__: JSON.stringify(engineCommit) },
+  resolve: {
+    // tax-wasm, built by scripts/engine.sh from the commit in engine.lock.
+    alias: { "tax-wasm": fileURLToPath(new URL("./target/engine/pkg", import.meta.url)) },
+  },
   build: {
     outDir: "target/site",
     emptyOutDir: true,

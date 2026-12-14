@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { App } from "../src/App";
 import type { Auth, AuthState } from "../src/auth/start";
@@ -23,27 +23,32 @@ function auth(initial: AuthState): Auth & { endedCalls: number } {
 
 afterEach(() => {
   cleanup();
+  location.hash = "";
   vi.unstubAllGlobals();
 });
 
 describe("the page's Drive states", () => {
-  test("built without a client ID, it says sign-in is not set up", () => {
+  test("built without a client ID, it says sign-in is not set up", async () => {
     render(<App auth={auth({ kind: "off" })} />);
-    expect(screen.getByText("Sign-in is not set up")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Your Drive" }));
+    expect(await screen.findByText("Sign-in is not set up")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /sign in/i })).toBeNull();
   });
 
-  test("signed out, it offers sign-in and repeats what went wrong", () => {
+  test("signed out, it offers sign-in and repeats what went wrong", async () => {
     render(<App auth={auth({ kind: "signed-out", words: "You did not allow it." })} />);
-    expect(screen.getByRole("button", { name: "Sign in with Google" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Your Drive" }));
+    expect(await screen.findByRole("button", { name: "Sign in with Google" })).toBeTruthy();
     expect(screen.getByText("You did not allow it.")).toBeTruthy();
   });
 
   test("signed in, it lists the data root and shows the account", async () => {
     vi.stubGlobal("fetch", fakeDrive().fetch);
     render(<App auth={auth({ kind: "signed-in", token: "t", until: Date.now() + 60_000 })} />);
-    expect(await screen.findByText("estimates/2026-scenario.json")).toBeTruthy();
+    expect(await screen.findByText("Scenario inputs, 2026")).toBeTruthy();
     expect(screen.getByText("pat.example@example.com")).toBeTruthy();
+    fireEvent.click(screen.getByRole("link", { name: "Files" }));
+    expect(await screen.findByText("estimates/2026-scenario.json")).toBeTruthy();
   });
 
   test("no data root: it says to run taxc", async () => {
@@ -56,16 +61,17 @@ describe("the page's Drive states", () => {
   test("a failing account lookup does not stop the read", async () => {
     vi.stubGlobal("fetch", fakeDrive({ status: [{ match: "/about", code: 403 }] }).fetch);
     render(<App auth={auth({ kind: "signed-in", token: "t", until: Date.now() + 60_000 })} />);
-    expect(await screen.findByText("estimates/2026-scenario.json")).toBeTruthy();
+    expect(await screen.findByText("Scenario inputs, 2026")).toBeTruthy();
     expect(screen.getByText("Signed in")).toBeTruthy();
   });
 
   test("after sign-out the notice takes focus, not the page", async () => {
     vi.stubGlobal("fetch", fakeDrive().fetch);
     render(<App auth={auth({ kind: "signed-in", token: "t", until: Date.now() + 60_000 })} />);
-    await screen.findByText("estimates/2026-scenario.json");
+    await screen.findByText("Scenario inputs, 2026");
     const out = screen.getByRole("button", { name: "Sign out" });
     out.focus();
+    fireEvent.pointerDown(out);
     act(() => out.click());
     expect(document.activeElement?.className).toBe("notice");
   });
@@ -77,5 +83,32 @@ describe("the page's Drive states", () => {
     expect(await screen.findByText("Your sign-in has ended")).toBeTruthy();
     expect(a.endedCalls).toBe(1);
     expect(screen.getByRole("button", { name: "Sign in again" })).toBeTruthy();
+  });
+});
+
+describe("the demo household", () => {
+  test("is what a visitor who is not signed in sees, labelled as invented", async () => {
+    render(<App auth={auth({ kind: "signed-out", words: "" })} />);
+    expect(screen.getByRole("button", { name: "Demo household (invented)" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("note").textContent).toMatch(/Demo household \(invented\)\. Every name and figure here is made up/);
+    // The engine pinned in engine.lock has no estimate yet: the page says so and shows the inputs.
+    expect(await screen.findByText("Scenario inputs, 2026")).toBeTruthy();
+    expect(screen.getByText(/Avery and Jordan Example/)).toBeTruthy();
+  });
+
+  test("the parameters view shows cited values with their confidence", async () => {
+    location.hash = "#/params";
+    render(<App auth={auth({ kind: "signed-out", words: "" })} />);
+    expect(await screen.findByText("Tax year 2026 parameters")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Standard deduction" })).toBeTruthy();
+    expect(screen.getAllByText("confirmed").length).toBeGreaterThan(5);
+    expect(screen.getAllByText(/Rev\. Proc\./).length).toBeGreaterThan(0);
+  });
+
+  test("the files view lists the bundled files", async () => {
+    location.hash = "#/files";
+    render(<App auth={auth({ kind: "signed-out", words: "" })} />);
+    expect(await screen.findByText("entities.json")).toBeTruthy();
+    expect(screen.getByText("estimates/2026-scenario.json")).toBeTruthy();
   });
 });

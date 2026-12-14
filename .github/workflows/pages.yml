@@ -12,6 +12,8 @@ on:
       - src/**
       - demo/**
       - tools/**
+      - scripts/**
+      - engine.lock
       - vite.config.ts
       - package.json
       - package-lock.json
@@ -48,6 +50,12 @@ jobs:
         with:
           node-version-file: .nvmrc
           package-manager-cache: false
+
+      # tax-wasm from the tax-engine commit in engine.lock (scripts/engine.sh).
+      - name: Install Rust
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup target add wasm32-unknown-unknown
 
       - name: build
         run: |

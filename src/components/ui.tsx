@@ -18,6 +18,14 @@ export function Section({ title, aside, children }: { title: string; aside?: Rea
   );
 }
 
+// Whether the person has clicked or typed yet. Before that, nothing they used
+// can have been removed, and a notice taking focus on page load would only
+// move the screen reader's start.
+let interacted = false;
+if (typeof document !== "undefined") {
+  for (const type of ["pointerdown", "keydown"]) document.addEventListener(type, () => (interacted = true), { capture: true });
+}
+
 /**
  * A state with nothing to show yet: what it means, and what to do about it.
  * When the control that led here was removed (a "Try again" or "Sign out"
@@ -28,7 +36,7 @@ export function Notice({ title, children, action }: { title: string; children?: 
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const now = document.activeElement;
-    if (!now || now === document.body) ref.current?.focus();
+    if (interacted && (!now || now === document.body)) ref.current?.focus();
   }, [title]);
   return (
     <div className="notice" role="status" tabIndex={-1} ref={ref}>

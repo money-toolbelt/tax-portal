@@ -7,12 +7,13 @@
     "node": ">=24"
   },
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
+    "dev": "scripts/engine.sh && vite",
+    "build": "scripts/engine.sh && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "engine": "scripts/engine.sh"
   },
   "dependencies": {
     "react": "19.3.1",

@@ -1,0 +1,4 @@
+# The tax-engine commit the portal's WebAssembly is built from
+# (scripts/engine.sh). Bump the commit to take a newer engine.
+repository https://github.com/money-toolbelt/tax-engine.git
+commit 955a16aaf15264c8601211841fb4445fe4f62138
