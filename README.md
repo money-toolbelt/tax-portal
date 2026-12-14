@@ -31,6 +31,9 @@ GOOGLE_WEB_CLIENT_ID=… make build
 `npm ci` installs exactly the lockfile, with install scripts off
 (`.npmrc`). Every page carries a strict Content-Security-Policy: only the
 site's own scripts and styles, and connections to `www.googleapis.com` alone.
+The data root's discovery and reading contract is
+[docs/data-root.md](docs/data-root.md).
+
 `public/privacy.html` is served as-is at `/tax-portal/privacy.html`; the
 OAuth consent screen links to it.
 

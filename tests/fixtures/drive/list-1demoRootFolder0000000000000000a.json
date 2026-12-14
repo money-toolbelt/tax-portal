@@ -1,0 +1,19 @@
+{
+  "nextPageToken": "page-2",
+  "files": [
+    {
+      "id": "1demoEntities00000000000000000a",
+      "name": "entities.json",
+      "mimeType": "application/json",
+      "md5Checksum": "0a1b2c3d4e5f60718293a4b5c6d7e8f9",
+      "size": "214",
+      "modifiedTime": "2026-11-30T15:04:05.000Z"
+    },
+    {
+      "id": "1demoEstimatesFolder0000000000a",
+      "name": "estimates",
+      "mimeType": "application/vnd.google-apps.folder",
+      "modifiedTime": "2026-11-30T15:04:05.000Z"
+    }
+  ]
+}

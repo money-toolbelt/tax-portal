@@ -1,0 +1,75 @@
+# The data root: how the portal finds and reads it
+
+The data root is the Google Drive folder that holds one household's tax data.
+The collector (`taxc`) creates it and writes to it. The portal reads it in the
+browser with the signed-in user's own token. This page is the contract between
+the two. Code: `src/drive/root.ts`.
+
+## Discovery
+
+The portal signs in with the `drive.file` scope, so Drive shows it only the
+files that the app's Cloud project created or that the user opened with it.
+It never sees the rest of the Drive. The collector's Desktop client and the
+portal's Web client sit in the same Cloud project, so the portal sees what
+the collector created.
+
+The data root is the one folder that matches this query:
+
+```text
+appProperties has { key='taxWorkspace' and value='root' }
+  and mimeType='application/vnd.google-apps.folder'
+  and trashed=false
+```
+
+- The collector sets `appProperties: {"taxWorkspace": "root"}` when it
+  creates the folder. `appProperties` are private to the app that set them,
+  so another app's folder cannot claim the mark.
+- The folder's name and place in the Drive do not matter. The owner may
+  rename or move it.
+- No match: the portal says there is no data yet and that `taxc` creates it.
+- More than one match: the portal refuses to pick one and names
+  `taxc doctor`. A household has exactly one data root.
+
+## Reading
+
+1. The portal lists the root with `'<id>' in parents and trashed=false`,
+   page by page (`nextPageToken`), and walks every subfolder the same way.
+2. Each file's path is relative to the root and joined with `/`, with no
+   leading slash: `estimates/2026-scenario.json`. It records each file's
+   `id`, `md5Checksum`, `size`, `modifiedTime` and `mimeType`.
+3. It downloads every file whose name ends in `.json` (`alt=media`). Other
+   files (Markdown notes, PDFs) are listed but not read.
+4. It runs at most 6 requests at once, listing or reading.
+
+The result is a map from path to file text. This is the engine's input as is:
+tax-wasm's functions take it as `files_json`, a JSON object from path to
+content.
+
+The portal refuses to read, rather than guess, in these cases:
+
+- Two items in one folder share a name, so their path is ambiguous.
+- A name contains `/`.
+
+Every request has these properties:
+
+- It goes to `https://www.googleapis.com/drive/v3`.
+- It carries the token in an `Authorization: Bearer` header.
+- It sends no cookies (`credentials: "omit"`) and no referrer.
+- It skips the cache (`cache: "no-store"`).
+
+A `401` means the sign-in has ended. The portal drops the token and offers to
+sign in again.
+
+## Layout
+
+The files under the root follow the predecessor's data contract: entities,
+`estimates/<year>-scenario.json` (`estimate-scenario/v1`), ledgers, captures
+and the per-year folders. Each file names its own `schema`.
+
+## Writing (later phases)
+
+A write from the portal confirms before it writes. It re-reads the file's
+metadata and checks that `md5Checksum` still equals the one recorded when
+the view was computed. If the file changed in the meantime (for example, the
+collector ran), the portal refuses the write and reloads. The checksums the
+reader records are for this.
