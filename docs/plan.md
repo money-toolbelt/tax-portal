@@ -96,9 +96,11 @@ The mechanism-vs-policy split works like this:
    2. It detects entity, form and year from file names and PDF text. PDF
       text comes from `pdftotext` on the Mac.
    3. It writes `docs-index.json`: each document's id, name, attribution and
-      Drive link.
+      Drive link, plus the time the index was generated.
    4. The portal shows the index and opens a document in Drive itself, under
       the owner's own Drive session. The app never reads the PDF.
+   5. The portal shows when the index was generated, and marks it stale when
+      that is older than the collector's schedule allows.
 3. **View and compute (browser).**
    1. The portal signs in and lists the data root.
    2. It fetches the JSON files in parallel and hands them to tax-wasm.
@@ -125,7 +127,7 @@ The mechanism-vs-policy split works like this:
 | Anyone on the internet | The three repositories, the portal's code, demo mode on invented data | Any personal data. No personal file is on Pages or in a repository. |
 | GitHub Actions | Repository code; the public web client ID (a repository variable, not secret) | Drive. No Drive token, provider credential or brokerage key is ever a secret of these repositories. |
 | The portal, in the owner's signed-in browser | Files the app's Cloud project created or was granted (`drive.file`), for about an hour per token | The rest of the owner's Drive |
-| `taxc` on the Mac | The same `drive.file` set through its Desktop client, sealed in its Keychain vault; provider CLIs' own Keychain items | Nothing beyond what its owner's provider CLIs already reach |
+| `taxc` on the Mac | The same `drive.file` set, through its Desktop client sealed in its Keychain vault. Tax Docs, read only, through `gdrv`'s own Mac sign-in, for the document index. Provider CLIs' own Keychain items. | Anything outside the data root and Tax Docs; it never writes to Tax Docs before cutover |
 | Google | What it already holds in Drive | — |
 | Another Google user signing in to the portal | Their own Drive only. The app holds no list of users and no shared data. | The owner's data |
 
@@ -139,7 +141,7 @@ The mechanism-vs-policy split works like this:
 - A strict Content-Security-Policy limits `connect-src` to
   `https://www.googleapis.com` and `https://oauth2.googleapis.com`.
 
-### Drive scope (decision D1)
+### Drive scope (decision D1: `drive.file`)
 
 | Scope | Google's class | What it sees | Cost |
 |---|---|---|---|
@@ -152,17 +154,28 @@ any of them created. The Mac's Desktop client and the portal's Web client
 therefore share one project. creator-portal runs this exact pairing in
 production.
 
-The migration under `drive.file`:
+Decision D1 chose `drive.file`. The migration works like this:
 
 - `taxc migrate` copies the predecessor's JSON state into a new data root
   that `taxc` creates, so the app owns every file it reads and writes. It
   reads the old data root through the predecessor's existing sign-in or the
   local Drive mount.
-- Documents stay where they are, in Tax Docs. The index links to them.
+- The migration only reads. Tax Docs and the predecessor's data root stay
+  unchanged, and the predecessor keeps reading them, until cutover.
+- Documents are not copied. Tax Docs stays the one place the PDFs live.
+  `taxc` writes an index of each document: name, form, year, entity and its
+  Drive file id. The portal lists documents from that index and opens each
+  one in Drive by its link, under the owner's own Google session.
+- A file is copied into the data root only where the portal must read its
+  contents in the browser. The Mac extracts figures from documents, so this
+  is rare.
 - A new document dropped into Tax Docs reaches the index on the next
-  `taxc docs index`. That command needs read access to Tax Docs: either the
-  predecessor's full-scope sign-in kept on the Mac only, or a separate
-  read-only Desktop sign-in. That sign-in never reaches the browser.
+  `taxc docs index`. That command reads Tax Docs through `gdrv`, the family
+  Drive CLI. `gdrv` has its own sign-in on the Mac, with its own OAuth client
+  and project, and does not retire with the predecessor. `taxc` runs
+  `gdrv … --json` and never holds that credential itself. The sign-in stays
+  on the Mac and never reaches the browser. The portal's Cloud project keeps
+  `drive.file` as its only scope.
 - A document uploaded from the portal goes to an app-created `inbox/`.
 
 Sources:
@@ -226,11 +239,16 @@ open piece of work; its result decides **D3**.
   does not cover payroll income
   ([billing](https://plaid.com/docs/account/billing/)).
 
-## 6. A model in the portal (decision D2)
+## 6. A model in the portal (decision D2: none)
 
-The predecessor removed its embedded model on 2026-10-26. The reason: the
-value comes from the owner's own agent pointed at good machine-readable
-surfaces. This plan reopens that as a decision. It does not settle it.
+The portal has no model. The owner's condition was a model that runs on the
+user's own Gemini subscription, and Google offers no way for a third-party
+site to do that. The owner's own agent reads the data through a Drive
+connector or `taxc --json`, as with the predecessor, which removed its
+embedded model on 2026-10-26.
+
+Revisit this if Google opens subscription benefits to third-party apps.
+The findings that led here follow.
 
 **A consumer Google AI Pro or Ultra subscription cannot be used by a third-party
 site.** Google: "Google AI plan benefits for developer usage apply only
@@ -249,9 +267,8 @@ Gemini in Drive's side panel has no developer API.
 | D. Gemini API with the signed-in user's OAuth token (`generative-language` scopes) | The portal's Cloud project, unless the request names the user's own project | Google's Gemini API | With caveats: adds a scope to the consent screen, whose sensitivity class Google does not document; file upload reportedly needs a key ([OAuth guide](https://aistudio.google.com/docs/oauth)) |
 | E. Firebase AI Logic (client SDK) | The Firebase project owner; free tier on Spark | Google, through Firebase | Yes, with App Check. Adds a Firebase project to a site that otherwise needs none. ([pricing](https://firebase.google.com/docs/ai-logic/pricing)) |
 
-Recommendation: **A** now. **B** costs nothing and keeps data on the device,
-so it is worth an experiment. **C** is the option if a stronger model inside
-the page is wanted, with billing on the owner's project.
+The owner chose **A**. B through E were declined, because none of them uses
+the user's own subscription.
 
 ## 7. Migration and cutover
 
@@ -334,7 +351,7 @@ at a time.
 | 3. Views | Portal ports of Overview, Estimates (history, changes, split), Accounts, Holdings, Forms, Decisions, Knowledge, Documents, Checklist, and collector status | Each view renders the owner's data; demo-mode screenshots in each pull request |
 | 4. Remote writes | Hand figures with their trail, decisions, facts, checklist skips, registry edits, inbox upload; all confirm before writing | A write that races a collector run is refused and reloads |
 | 5. The rest | Realized-gains export (8949 TXF and CSV), returns ingest, amend, market, deductions | Parity table complete except no-Mac sources |
-| 6. Beyond the Mac | The D3 aggregator through Apps Script; the D2 model option, if chosen | Sources it covers pull with the Mac off for 7 days |
+| 6. Beyond the Mac | The D3 route for pulls without the Mac, through Apps Script | Sources it covers pull with the Mac off for 7 days |
 | 7. Cutover | §7 criteria | The owner confirms |
 
 ## Decisions
@@ -343,6 +360,6 @@ Each decision is asked one at a time, and its answer is recorded here.
 
 | Id | Question | Recommendation | Answer |
 |---|---|---|---|
-| D1 | Drive scope for the portal and collector | `drive.file`, with a migrated, app-created data root | Open |
-| D2 | A model in the portal | A now, B as an experiment | Open |
+| D1 | Drive scope for the portal and collector | `drive.file`, with a migrated, app-created data root | `drive.file`; documents indexed and linked, not copied (2026-12-14) |
+| D2 | A model in the portal | A now (the original recommendation also offered B as an experiment) | None: no subscription route exists for third-party sites (2026-12-14) |
 | D3 | An aggregator for no-Mac pulls, and where it runs | Pending the aggregator evaluation | Open |
