@@ -16,14 +16,21 @@ the collector created.
 The data root is the one folder that matches this query:
 
 ```text
-appProperties has { key='taxWorkspace' and value='root' }
+properties has { key='taxWorkspace' and value='root' }
   and mimeType='application/vnd.google-apps.folder'
   and trashed=false
 ```
 
-- The collector sets `appProperties: {"taxWorkspace": "root"}` when it
-  creates the folder. `appProperties` are private to the app that set them,
-  so another app's folder cannot claim the mark.
+- The collector sets `properties: {"taxWorkspace": "root"}` when it creates
+  the folder.
+- The mark is a public `properties` pair, not a private `appProperties`
+  one. Google documents `appProperties` as private to "the requesting app"
+  and does not say whether that app is the OAuth client or the Cloud
+  project. If it is the client, the collector's Desktop client would set a
+  mark that the portal's Web client cannot see. A public property is
+  visible to every app. The scope still keeps other apps' folders out:
+  `drive.file` shows the portal only the files that its own Cloud project
+  created.
 - The folder's name and place in the Drive do not matter. The owner may
   rename or move it.
 - No match: the portal says there is no data yet and that `taxc` creates it.
@@ -40,6 +47,8 @@ appProperties has { key='taxWorkspace' and value='root' }
 3. It downloads every file whose name ends in `.json` (`alt=media`). Other
    files (Markdown notes, PDFs) are listed but not read.
 4. It runs at most 6 requests at once, listing or reading.
+5. Each request has a 30-second limit. A `429` or `5xx` answer is retried
+   twice, after 0.5 and 1.5 seconds; any other error ends the read.
 
 The result is a map from path to file text. This is the engine's input as is:
 tax-wasm's functions take it as `files_json`, a JSON object from path to

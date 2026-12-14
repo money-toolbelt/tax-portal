@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 
 export type Tone = "ok" | "warn" | "bad" | "muted" | "accent";
 
@@ -18,10 +18,20 @@ export function Section({ title, aside, children }: { title: string; aside?: Rea
   );
 }
 
-/** A state with nothing to show yet: what it means, and what to do about it. */
+/**
+ * A state with nothing to show yet: what it means, and what to do about it.
+ * When the control that led here was removed (a "Try again" or "Sign out"
+ * button), focus would fall to the page itself; the notice takes it instead,
+ * so a keyboard or screen-reader user keeps their place.
+ */
 export function Notice({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const now = document.activeElement;
+    if (!now || now === document.body) ref.current?.focus();
+  }, [title]);
   return (
-    <div className="notice" role="status">
+    <div className="notice" role="status" tabIndex={-1} ref={ref}>
       <p className="notice-title">{title}</p>
       {children}
       {action && <div className="notice-action">{action}</div>}

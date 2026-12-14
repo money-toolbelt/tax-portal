@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { App } from "../src/App";
 import type { Auth, AuthState } from "../src/auth/start";
@@ -53,8 +53,25 @@ describe("the page's Drive states", () => {
     expect(screen.getByText(/Run taxc/)).toBeTruthy();
   });
 
+  test("a failing account lookup does not stop the read", async () => {
+    vi.stubGlobal("fetch", fakeDrive({ status: [{ match: "/about", code: 403 }] }).fetch);
+    render(<App auth={auth({ kind: "signed-in", token: "t", until: Date.now() + 60_000 })} />);
+    expect(await screen.findByText("estimates/2026-scenario.json")).toBeTruthy();
+    expect(screen.getByText("Signed in")).toBeTruthy();
+  });
+
+  test("after sign-out the notice takes focus, not the page", async () => {
+    vi.stubGlobal("fetch", fakeDrive().fetch);
+    render(<App auth={auth({ kind: "signed-in", token: "t", until: Date.now() + 60_000 })} />);
+    await screen.findByText("estimates/2026-scenario.json");
+    const out = screen.getByRole("button", { name: "Sign out" });
+    out.focus();
+    act(() => out.click());
+    expect(document.activeElement?.className).toBe("notice");
+  });
+
   test("a 401 turns into the sign-in-ended state", async () => {
-    vi.stubGlobal("fetch", fakeDrive({ status: [{ match: "/about", code: 401 }] }).fetch);
+    vi.stubGlobal("fetch", fakeDrive({ status: [{ match: "/drive/v3/", code: 401 }] }).fetch);
     const a = auth({ kind: "signed-in", token: "t", until: Date.now() + 60_000 });
     render(<App auth={a} />);
     expect(await screen.findByText("Your sign-in has ended")).toBeTruthy();

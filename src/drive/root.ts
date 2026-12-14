@@ -1,13 +1,13 @@
 // Read the data root: the Drive folder the collector (taxc) creates. The
 // contract is docs/data-root.md.
 
-import { API, DriveError, driveGet, driveJson, type Fetch } from "./http";
+import { API, DriveError, driveGet, driveJson, type Call, type Fetch } from "./http";
 import { mapLimit } from "./limit";
 
 export const FOLDER = "application/vnd.google-apps.folder";
-/** The appProperties pair that marks the data root. */
+/** The `properties` pair that marks the data root (docs/data-root.md). */
 export const ROOT_MARK = { key: "taxWorkspace", value: "root" } as const;
-export const ROOT_QUERY = `appProperties has { key='${ROOT_MARK.key}' and value='${ROOT_MARK.value}' } and mimeType='${FOLDER}' and trashed=false`;
+export const ROOT_QUERY = `properties has { key='${ROOT_MARK.key}' and value='${ROOT_MARK.value}' } and mimeType='${FOLDER}' and trashed=false`;
 
 /** Requests in flight at once, listing or reading. */
 export const CONCURRENCY = 6;
@@ -53,7 +53,7 @@ export interface DataRoot {
 
 const ITEM_FIELDS = "id,name,mimeType,md5Checksum,size,modifiedTime";
 
-async function listAll(q: string, token: string, fetch: Fetch): Promise<DriveItem[]> {
+async function listAll(q: string, call: Call): Promise<DriveItem[]> {
   const items: DriveItem[] = [];
   let pageToken: string | undefined;
   do {
@@ -64,7 +64,7 @@ async function listAll(q: string, token: string, fetch: Fetch): Promise<DriveIte
       spaces: "drive",
     });
     if (pageToken) p.set("pageToken", pageToken);
-    const page = await driveJson<ListPage>(`${API}/files?${p}`, token, fetch);
+    const page = await driveJson<ListPage>(`${API}/files?${p}`, call);
     items.push(...(page.files ?? []));
     pageToken = page.nextPageToken || undefined;
   } while (pageToken);
@@ -72,8 +72,8 @@ async function listAll(q: string, token: string, fetch: Fetch): Promise<DriveIte
 }
 
 /** The data root folder. Exactly one must exist. */
-export async function findRoot(token: string, fetch: Fetch): Promise<DriveItem> {
-  const found = await listAll(ROOT_QUERY, token, fetch);
+export async function findRoot(call: Call): Promise<DriveItem> {
+  const found = await listAll(ROOT_QUERY, call);
   if (found.length === 0) throw new NoDataRoot();
   if (found.length > 1) {
     throw new DriveError(
@@ -90,13 +90,13 @@ function idInQuery(id: string): string {
 }
 
 /** Every file under `rootId`, by data-root-relative path. Folders are walked, not returned. */
-export async function listTree(rootId: string, token: string, fetch: Fetch): Promise<Map<string, DriveItem>> {
+export async function listTree(rootId: string, call: Call): Promise<Map<string, DriveItem>> {
   const files = new Map<string, DriveItem>();
   let level: { id: string; path: string }[] = [{ id: rootId, path: "" }];
   while (level.length) {
     const listed = await mapLimit(level, CONCURRENCY, async (folder) => ({
       folder,
-      items: await listAll(`'${idInQuery(folder.id)}' in parents and trashed=false`, token, fetch),
+      items: await listAll(`'${idInQuery(folder.id)}' in parents and trashed=false`, call),
     }));
     const below: { id: string; path: string }[] = [];
     for (const { folder, items } of listed) {
@@ -120,10 +120,16 @@ export async function listTree(rootId: string, token: string, fetch: Fetch): Pro
 
 export const isJson = (path: string) => path.toLowerCase().endsWith(".json");
 
+const browserFetch: Fetch = (url, init) => globalThis.fetch(url, init);
+
 /** Find the data root, list it, and read every JSON file in it. */
-export async function readDataRoot(token: string, fetch: Fetch = globalThis.fetch.bind(globalThis)): Promise<DataRoot> {
-  const root = await findRoot(token, fetch);
-  const tree = await listTree(root.id, token, fetch);
+export async function readDataRoot(
+  token: string,
+  opts: Partial<Omit<Call, "token">> = {},
+): Promise<DataRoot> {
+  const call: Call = { ...opts, token, fetch: opts.fetch ?? browserFetch };
+  const root = await findRoot(call);
+  const tree = await listTree(root.id, call);
   const meta: Record<string, FileMeta> = {};
   for (const [path, f] of [...tree].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
     const size = f.size === undefined ? null : Number(f.size);
@@ -138,7 +144,7 @@ export async function readDataRoot(token: string, fetch: Fetch = globalThis.fetc
   const wanted = Object.keys(meta).filter(isJson);
   const texts = await mapLimit(wanted, CONCURRENCY, async (path) => {
     const id = idInQuery((meta[path] as FileMeta).id);
-    return (await driveGet(`${API}/files/${id}?alt=media`, token, fetch)).text();
+    return (await driveGet(`${API}/files/${id}?alt=media`, call)).text();
   });
   const files: Record<string, string> = {};
   wanted.forEach((path, i) => (files[path] = texts[i] as string));
@@ -146,7 +152,11 @@ export async function readDataRoot(token: string, fetch: Fetch = globalThis.fetc
 }
 
 /** The signed-in account's address, for the quiet re-sign-in's hint. */
-export async function accountEmail(token: string, fetch: Fetch = globalThis.fetch.bind(globalThis)): Promise<string | null> {
-  const about = await driveJson<{ user?: { emailAddress?: string } }>(`${API}/about?fields=user(emailAddress)`, token, fetch);
+export async function accountEmail(
+  token: string,
+  opts: { fetch?: Fetch; signal?: AbortSignal } = {},
+): Promise<string | null> {
+  const call: Call = { token, fetch: opts.fetch ?? browserFetch, signal: opts.signal };
+  const about = await driveJson<{ user?: { emailAddress?: string } }>(`${API}/about?fields=user(emailAddress)`, call);
   return about.user?.emailAddress ?? null;
 }

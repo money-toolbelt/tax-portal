@@ -20,28 +20,25 @@ export function useDataRoot(
   const key = `${attempt}:${token}`;
   const [answer, setAnswer] = useState<{ key: string; state: DataRootState } | null>(null);
   useEffect(() => {
-    let live = true;
+    const stop = new AbortController();
+    const live = () => !stop.signal.aborted;
     const setState = (state: DataRootState) => setAnswer({ key, state });
-    void (async () => {
-      try {
-        // The account first: a later visit's quiet sign-in needs it even when
-        // the Drive holds no data root yet.
-        const email = await accountEmail(token);
-        if (!live) return;
-        onAccount(email);
-        const data = await readDataRoot(token);
-        if (!live) return;
-        setState({ kind: "ready", data });
-      } catch (e) {
-        if (!live) return;
+    // The account's address only feeds a later visit's quiet sign-in: it is
+    // looked up beside the read, and its failure changes nothing.
+    accountEmail(token, { signal: stop.signal }).then(
+      (email) => live() && onAccount(email),
+      () => {},
+    );
+    readDataRoot(token, { signal: stop.signal }).then(
+      (data) => live() && setState({ kind: "ready", data }),
+      (e: unknown) => {
+        if (!live()) return;
         if (e instanceof SignInEnded) onEnded();
         else if (e instanceof NoDataRoot) setState({ kind: "none", message: e.message });
         else setState({ kind: "error", message: e instanceof DriveError ? e.message : `Reading Drive failed: ${String(e)}` });
-      }
-    })();
-    return () => {
-      live = false;
-    };
+      },
+    );
+    return () => stop.abort();
   }, [key, token, onEnded, onAccount]);
   return answer?.key === key ? answer.state : { kind: "loading" };
 }

@@ -37,6 +37,7 @@ export function fakeDrive(
     peak = Math.max(peak, open);
     try {
       await new Promise((r) => setTimeout(r, 1));
+      init.signal?.throwIfAborted();
       for (const s of opts.status ?? []) {
         if (decodeURIComponent(raw).includes(s.match)) return answer(fixture(`error-${s.code}.json`), s.code);
       }
@@ -44,7 +45,7 @@ export function fakeDrive(
       const media = url.pathname.match(/^\/drive\/v3\/files\/([^/]+)$/);
       if (media && url.searchParams.get("alt") === "media") return answer(fixture(`media/${media[1]}.json`));
       const q = url.searchParams.get("q") ?? "";
-      if (q.startsWith("appProperties has")) return answer(fixture(opts.root ?? "find-root.json"));
+      if (q.startsWith("properties has")) return answer(fixture(opts.root ?? "find-root.json"));
       const parent = q.match(/^'([^']+)' in parents/);
       if (parent) {
         const id = parent[1] as string;
