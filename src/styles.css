@@ -234,18 +234,17 @@ select {
   list-style: none;
 }
 .param summary::before {
-  content: "▸";
+  content: "▸" / "";
   color: var(--muted);
 }
 .param[open] summary::before {
-  content: "▾";
+  content: "▾" / "";
 }
 .param summary::-webkit-details-marker {
   display: none;
 }
-.param h3 {
-  font-size: 1rem;
-  margin: 0;
+.param-name {
+  font-weight: 600;
 }
 .param p {
   margin: 0.35rem 0 0;

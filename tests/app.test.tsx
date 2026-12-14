@@ -100,7 +100,7 @@ describe("the demo household", () => {
     location.hash = "#/params";
     render(<App auth={auth({ kind: "signed-out", words: "" })} />);
     expect(await screen.findByText("Tax year 2026 parameters")).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Standard deduction" })).toBeTruthy();
+    expect(screen.getByText("Standard deduction", { selector: ".param-name" })).toBeTruthy();
     expect(screen.getAllByText("confirmed").length).toBeGreaterThan(5);
     expect(screen.getAllByText(/Rev\. Proc\./).length).toBeGreaterThan(0);
   });
@@ -110,5 +110,49 @@ describe("the demo household", () => {
     render(<App auth={auth({ kind: "signed-out", words: "" })} />);
     expect(await screen.findByText("entities.json")).toBeTruthy();
     expect(screen.getByText("estimates/2026-scenario.json")).toBeTruthy();
+  });
+});
+
+describe("switching views", () => {
+  test("going to the demo and back does not read Drive again", async () => {
+    const d = fakeDrive();
+    vi.stubGlobal("fetch", d.fetch);
+    render(<App auth={auth({ kind: "signed-in", token: "t", until: Date.now() + 60_000 })} />);
+    await screen.findByText("Scenario inputs, 2026");
+    const reads = d.requests.length;
+    fireEvent.click(screen.getByRole("button", { name: "Demo household (invented)" }));
+    fireEvent.click(screen.getByRole("button", { name: "Your Drive" }));
+    expect(await screen.findByText(/invented fixture/)).toBeTruthy();
+    expect(d.requests.length).toBe(reads);
+  });
+
+  test("the files view works without the engine", async () => {
+    vi.resetModules();
+    vi.doMock("../src/engine/useEngine", () => ({ useEngine: () => ({ kind: "error", message: "blocked by policy" }) }));
+    const { App: Bare } = await import("../src/App");
+    location.hash = "#/files";
+    render(<Bare auth={auth({ kind: "signed-out", words: "" })} />);
+    expect(screen.getByText("entities.json")).toBeTruthy();
+    fireEvent.click(screen.getByRole("link", { name: "Estimate" }));
+    expect(await screen.findByText("The engine did not load")).toBeTruthy();
+    vi.doUnmock("../src/engine/useEngine");
+  });
+});
+
+describe("a view that fails", () => {
+  test("says so in place instead of blanking the page", async () => {
+    const { ViewBoundary } = await import("../src/components/ViewBoundary");
+    const Boom = () => {
+      throw new Error("a field the view needed was missing");
+    };
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
+    render(
+      <ViewBoundary>
+        <Boom />
+      </ViewBoundary>,
+    );
+    quiet.mockRestore();
+    expect(screen.getByText("This view could not be shown")).toBeTruthy();
+    expect(screen.getByText("a field the view needed was missing")).toBeTruthy();
   });
 });

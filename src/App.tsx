@@ -4,12 +4,12 @@ import { EstimateView } from "./components/EstimateView";
 import { FilesView } from "./components/FilesView";
 import { ParamsView } from "./components/ParamsView";
 import { Notice } from "./components/ui";
+import { ViewBoundary } from "./components/ViewBoundary";
 import { DEMO_LABEL, demoFiles, demoMeta } from "./demo";
 import type { FileMeta } from "./drive/root";
 import { useDataRoot } from "./drive/useDataRoot";
 import type { Engine } from "./engine/engine";
-import { useEngine } from "./engine/useEngine";
-import { scenarioYears } from "./schemas";
+import { useEngine, type EngineState } from "./engine/useEngine";
 
 export type Source = "demo" | "drive";
 const TABS = [
@@ -87,20 +87,29 @@ export function App({ auth }: { auth: Auth }) {
             </a>
           ))}
         </nav>
-        {engine.kind === "loading" && <Notice title="Loading the engine…" />}
-        {engine.kind === "error" && <Notice title="The engine did not load">{engine.message}</Notice>}
-        {engine.kind === "ready" &&
-          (source === "demo" ? (
-            <Workspace tab={tab} engine={engine.engine} files={demoFiles} meta={demoMeta} />
-          ) : tab === "params" ? (
-            <Workspace tab={tab} engine={engine.engine} files={{}} meta={{}} />
-          ) : (
-            <Drive state={state} remember={remember} signIn={signIn} ended={ended} engine={engine.engine} tab={tab} />
-          ))}
+        {/* The Drive side stays mounted while another view shows, so switching
+            to the demo or the parameters and back does not read Drive again. */}
+        <div hidden={source !== "drive" || tab === "params"}>
+          <Drive state={state} remember={remember} signIn={signIn} ended={ended} engine={engine} tab={tab} />
+        </div>
+        {tab === "params" ? (
+          <ViewBoundary key="params">
+            <NeedsEngine engine={engine}>{(e) => <ParamsView engine={e} initialYear={new Date().getFullYear()} />}</NeedsEngine>
+          </ViewBoundary>
+        ) : (
+          source === "demo" && <Workspace tab={tab} engine={engine} files={demoFiles} meta={demoMeta} />
+        )}
       </main>
       <Footer engine={engine.kind === "ready" ? engine.engine : null} />
     </div>
   );
+}
+
+/** The engine's views wait for it; a view that does not use it never does. */
+function NeedsEngine({ engine, children }: { engine: EngineState; children: (e: Engine) => ReactNode }) {
+  if (engine.kind === "loading") return <Notice title="Loading the engine…" />;
+  if (engine.kind === "error") return <Notice title="The engine did not load">{engine.message}</Notice>;
+  return <>{children(engine.engine)}</>;
 }
 
 function Workspace({
@@ -110,18 +119,19 @@ function Workspace({
   meta,
 }: {
   tab: Tab;
-  engine: Engine;
+  engine: EngineState;
   files: Record<string, string>;
   meta: Record<string, FileMeta>;
 }) {
-  switch (tab) {
-    case "estimate":
-      return <EstimateView engine={engine} files={files} />;
-    case "params":
-      return <ParamsView engine={engine} initialYear={scenarioYears(files)[0]} />;
-    case "files":
-      return <FilesView meta={meta} read={files} />;
-  }
+  return (
+    <ViewBoundary key={tab}>
+      {tab === "files" ? (
+        <FilesView meta={meta} read={files} />
+      ) : (
+        <NeedsEngine engine={engine}>{(e) => <EstimateView engine={e} files={files} />}</NeedsEngine>
+      )}
+    </ViewBoundary>
+  );
 }
 
 function Drive({
@@ -136,7 +146,7 @@ function Drive({
   remember: (email: string | null) => void;
   signIn: (otherAccount?: boolean) => void;
   ended: () => void;
-  engine: Engine;
+  engine: EngineState;
   tab: Tab;
 }) {
   const button = (label: string, otherAccount = false) => (
@@ -195,7 +205,7 @@ function SignedIn({
   remember: (email: string | null) => void;
   ended: () => void;
   otherAccount: ReactNode;
-  engine: Engine;
+  engine: EngineState;
   tab: Tab;
 }) {
   const [attempt, setAttempt] = useState(0);
@@ -242,6 +252,7 @@ export function Footer({ engine }: { engine: Engine | null }) {
           <a href={`https://github.com/money-toolbelt/tax-engine/tree/${__ENGINE_COMMIT__}`}>
             tax-engine {__ENGINE_COMMIT__.slice(0, 7)}
           </a>
+          , built with Rust {__ENGINE_RUST__}
         </>
       )}
     </footer>

@@ -38,11 +38,21 @@ The data root's discovery and reading contract is
 
 The page computes with tax-wasm, from
 [tax-engine](https://github.com/money-toolbelt/tax-engine). `engine.lock`
-names the tax-engine commit. `scripts/engine.sh` builds it, and `make`
-runs the script before typechecking, testing or building. The script clones
-the public repository at that commit (never a local path), runs a
-checksum-pinned wasm-pack, and writes `target/engine/pkg`. To take a newer
-engine, change the commit in `engine.lock`.
+names the tax-engine commit and the Rust version that compiles it.
+`scripts/engine.sh` builds it into `target/engine/pkg`, and `make` runs the
+script before typechecking, testing or building. Every input that shapes the
+bytes is pinned:
+
+- The source is the public repository, fetched at that commit (never a local
+  path).
+- The dependencies come from the engine's `Cargo.lock` (`--locked`).
+- The compiler is the Rust version in `engine.lock`, installed with rustup.
+- wasm-pack is a release download, checked against its SHA-256.
+- wasm-bindgen's CLI is the version in the engine's `Cargo.lock`, built with
+  `cargo install --locked`. wasm-pack downloads nothing itself
+  (`--mode no-install --no-opt`).
+
+To take a newer engine, change the commit in `engine.lock`.
 
 The module's bytes are inlined into the page's JavaScript. The policy allows
 connections only to Google's API, so the page cannot fetch a `.wasm` file.

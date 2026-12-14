@@ -41,6 +41,10 @@ export interface Engine {
   estimate(files: Record<string, string>, year: number, asOf: string): EstimateResult;
 }
 
+/** The DTO schemas this page's views are written against. */
+export const ESTIMATE_SCHEMA = "tax-estimate/v1";
+export const PARAMS_SCHEMA = "tax-params/v1";
+
 export const isBlock = (v: unknown): v is ParamBlock =>
   typeof v === "object" && v !== null && "value" in v && "source" in v;
 
@@ -51,7 +55,13 @@ export function engineFrom(mod: EngineExports): Engine {
   return {
     version,
     years: [...mod.param_years()].map(Number),
-    params: (year) => JSON.parse(mod.params(year)) as ParamsFile,
+    params(year) {
+      const file = JSON.parse(mod.params(year)) as Partial<ParamsFile> | null;
+      if (file?.schema !== PARAMS_SCHEMA || file.tax_year !== year) {
+        throw new Error(`The engine's parameters for ${year} are not a ${PARAMS_SCHEMA} file for that year.`);
+      }
+      return file as ParamsFile;
+    },
     estimate(files, year, asOf) {
       if (typeof mod.estimate !== "function") return { kind: "not-ready", engineVersion: version };
       let out: string;
@@ -60,11 +70,22 @@ export function engineFrom(mod: EngineExports): Engine {
       } catch (e) {
         return { kind: "error", message: message(e) };
       }
+      let dto: Partial<Estimate> | null;
       try {
-        return { kind: "ok", estimate: JSON.parse(out) as Estimate };
+        dto = JSON.parse(out) as Partial<Estimate> | null;
       } catch {
         return { kind: "error", message: "The engine's answer is not JSON." };
       }
+      // The views read the DTO by the types in src/types.ts, copied from the
+      // predecessor. An answer that is not that DTO, for this year, is one
+      // clear error here rather than a view failing on a missing field.
+      if (dto?.schema !== ESTIMATE_SCHEMA || dto.tax_year !== year || typeof dto.as_of !== "string") {
+        return {
+          kind: "error",
+          message: `The engine's answer is not a ${ESTIMATE_SCHEMA} estimate for ${year} (schema ${JSON.stringify(dto?.schema)}). This page and the engine in engine.lock do not match.`,
+        };
+      }
+      return { kind: "ok", estimate: dto as Estimate };
     },
   };
 }

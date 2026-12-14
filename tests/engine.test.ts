@@ -39,6 +39,22 @@ describe("the engine seam", () => {
     expect(e.estimate({}, 2026, "2026-12-14")).toEqual({ kind: "error", message: "estimates/2026-scenario.json: unknown key `wagez`" });
   });
 
+  test("an answer that is not the estimate DTO for the year asked is one clear error", () => {
+    const answering = (dto: unknown) => engineFrom({ ...base, estimate: () => JSON.stringify(dto) }).estimate({}, 2026, "x");
+    expect(answering({ schema: "tax-estimate/v2", tax_year: 2026, as_of: "x" })).toMatchObject({
+      kind: "error",
+      message: expect.stringMatching(/not a tax-estimate\/v1 estimate for 2026/),
+    });
+    expect(answering({ schema: "tax-estimate/v1", tax_year: 2025, as_of: "x" }).kind).toBe("error");
+    expect(answering(null).kind).toBe("error");
+    expect(answering([]).kind).toBe("error");
+  });
+
+  test("parameters that are not tax-params/v1 for the year are refused", () => {
+    const e = engineFrom({ ...base, params: () => JSON.stringify({ schema: "tax-params/v1", tax_year: 2025 }) });
+    expect(() => e.params(2026)).toThrow(/not a tax-params\/v1 file/);
+  });
+
   test("an answer that is not JSON is an error", () => {
     expect(engineFrom({ ...base, estimate: () => "nope" }).estimate({}, 2026, "x").kind).toBe("error");
   });

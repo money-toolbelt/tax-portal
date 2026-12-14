@@ -1,22 +1,34 @@
 #!/usr/bin/env bash
 # Build tax-wasm from the tax-engine commit named in engine.lock, into
-# target/engine/pkg. Clones the public repository at that commit (never a local
-# path), and runs a pinned wasm-pack whose download is checked against its
-# SHA-256. Does nothing when target/engine/pkg already holds that commit.
+# target/engine/pkg. Every input that shapes the bytes is pinned:
 #
-# Needs: git, curl, and Rust (rustup) with the wasm32-unknown-unknown target.
+# - the engine's source: the public repository at the commit (never a local
+#   path), checked to be that commit;
+# - its dependencies: `cargo build --locked`, from the engine's Cargo.lock;
+# - the compiler: the Rust version in engine.lock (rustup installs it);
+# - wasm-pack: a release download checked against its SHA-256;
+# - wasm-bindgen's CLI: the version in the engine's Cargo.lock, built with
+#   `cargo install --locked` from crates.io, which checks every crate's
+#   checksum. wasm-pack runs with --mode no-install, so it never downloads
+#   one of its own, and with --no-opt, so it never downloads wasm-opt.
+#
+# Does nothing when target/engine/pkg already holds that commit, built with
+# that toolchain. Needs git, curl and rustup.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 root=$PWD
 repo=$(awk '$1 == "repository" { print $2 }' engine.lock)
 commit=$(awk '$1 == "commit" { print $2 }' engine.lock)
+rust=$(awk '$1 == "rust" { print $2 }' engine.lock)
 [[ $repo =~ ^https://github\.com/[A-Za-z0-9._/-]+\.git$ ]] || { echo "engine.lock: bad repository" >&2; exit 1; }
 [[ $commit =~ ^[0-9a-f]{40}$ ]] || { echo "engine.lock: commit must be a full 40-character SHA" >&2; exit 1; }
+[[ $rust =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "engine.lock: rust must be a version such as 1.100.1" >&2; exit 1; }
 
 out=$root/target/engine
 pkg=$out/pkg
-if [[ -f $pkg/.commit && $(cat "$pkg/.commit") == "$commit" ]]; then
+stamp="$commit rust-$rust"
+if [[ -f $pkg/.commit && $(cat "$pkg/.commit") == "$stamp" ]]; then
   exit 0
 fi
 
@@ -51,8 +63,20 @@ git -C "$src" -c advice.detachedHead=false checkout -q -f FETCH_HEAD
 git -C "$src" clean -q -ffdx -e /target
 [[ $(git -C "$src" rev-parse HEAD) == "$commit" ]] || { echo "engine: fetched the wrong commit" >&2; exit 1; }
 
-rustup target add wasm32-unknown-unknown >/dev/null 2>&1 || true
+# The pinned compiler.
+rustup toolchain install "$rust" --profile minimal --target wasm32-unknown-unknown >/dev/null
+export RUSTUP_TOOLCHAIN=$rust
+
+# wasm-bindgen's CLI at the version the engine locks.
+bindgen=$(awk '/^name = "wasm-bindgen"$/ { getline; sub(/^version = "/, ""); sub(/"$/, ""); print; exit }' "$src/Cargo.lock")
+[[ $bindgen =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "engine: no wasm-bindgen version in the engine's Cargo.lock" >&2; exit 1; }
+bindgen_root=$tools/wasm-bindgen-$bindgen-rust-$rust
+if [[ ! -x $bindgen_root/bin/wasm-bindgen ]]; then
+  cargo install --quiet --locked wasm-bindgen-cli --version "$bindgen" --root "$bindgen_root"
+fi
+export PATH=$bindgen_root/bin:$PATH
+
 rm -rf "$pkg"
-"$wasm_pack" --quiet build "$src/crates/tax-wasm" --target web --release --out-dir "$pkg" --no-pack
-echo "$commit" > "$pkg/.commit"
-echo "engine: tax-wasm built from $commit"
+"$wasm_pack" --quiet build "$src/crates/tax-wasm" --mode no-install --no-opt --target web --release --out-dir "$pkg" --no-pack -- --locked
+echo "$stamp" > "$pkg/.commit"
+echo "engine: tax-wasm built from $commit with Rust $rust and wasm-bindgen $bindgen"

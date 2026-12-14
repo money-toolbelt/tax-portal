@@ -49,7 +49,7 @@ export function ParamsView({ engine, initialYear }: { engine: Engine; initialYea
         {shown.map(([key, b]) => (
           <details key={key} className="param">
             <summary>
-              <h3>{label(key)}</h3>
+              <span className="param-name">{label(key)}</span>
               <Pill tone={b.confidence === "confirmed" ? "ok" : "warn"}>{b.confidence}</Pill>
             </summary>
             <div className="param-value">
