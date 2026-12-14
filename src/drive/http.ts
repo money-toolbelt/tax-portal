@@ -44,7 +44,15 @@ const wait = (ms: number, signal?: AbortSignal) =>
     signal?.addEventListener("abort", () => (clearTimeout(t), reject(signal.reason)), { once: true });
   });
 
-const retryable = (status: number) => status === 429 || status >= 500;
+interface DriveErrorBody {
+  error?: { message?: string; errors?: { reason?: string }[] };
+}
+
+/** Drive's way of saying "busy, slow down" on a 403. Other 403s are final. */
+const BUSY_403 = new Set(["rateLimitExceeded", "userRateLimitExceeded", "backendError"]);
+
+const retryable = (status: number, error: DriveErrorBody["error"]) =>
+  status === 429 || status >= 500 || (status === 403 && !!error?.errors?.some((e) => BUSY_403.has(e.reason ?? "")));
 
 export async function driveGet(url: string, call: Call): Promise<Response> {
   const sleep = call.sleep ?? wait;
@@ -67,15 +75,16 @@ export async function driveGet(url: string, call: Call): Promise<Response> {
     }
     if (r.status === 401) throw new SignInEnded();
     if (r.ok) return r;
+    const error = await r.json().then(
+      (v: DriveErrorBody | null) => v?.error,
+      () => undefined,
+    );
     const delay = RETRY_MS[attempt];
-    if (retryable(r.status) && delay !== undefined) {
+    if (retryable(r.status, error) && delay !== undefined) {
       await sleep(delay, call.signal);
       continue;
     }
-    const why = await r.json().then(
-      (v: { error?: { message?: string } } | null) => v?.error?.message,
-      () => undefined,
-    );
+    const why = error?.message;
     throw new DriveError(`Google Drive answered ${r.status}${why ? `: ${why}` : ""}`);
   }
 }

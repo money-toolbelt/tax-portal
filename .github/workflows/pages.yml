@@ -12,6 +12,8 @@ on:
       - src/**
       - demo/**
       - tools/**
+      - scripts/**
+      - engine.lock
       - vite.config.ts
       - package.json
       - package-lock.json
@@ -49,6 +51,8 @@ jobs:
           node-version-file: .nvmrc
           package-manager-cache: false
 
+      # tax-wasm from engine.lock's commit and Rust version, built from
+      # scratch (scripts/engine.sh, run by npm run build).
       - name: build
         run: |
           npm ci

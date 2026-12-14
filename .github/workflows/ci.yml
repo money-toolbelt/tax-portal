@@ -24,6 +24,16 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
+      # tax-wasm is built from engine.lock's commit and Rust version
+      # (scripts/engine.sh, which installs the toolchain with rustup). The
+      # cache holds the engine's build output and the pinned tools, keyed on
+      # engine.lock; the deploy job builds without it.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            target/engine/src/target
+            target/tools
+          key: engine-${{ runner.os }}-${{ hashFiles('engine.lock', 'scripts/engine.sh') }}
       - name: verify
         run: make verify
 

@@ -47,8 +47,10 @@ properties has { key='taxWorkspace' and value='root' }
 3. It downloads every file whose name ends in `.json` (`alt=media`). Other
    files (Markdown notes, PDFs) are listed but not read.
 4. It runs at most 6 requests at once, listing or reading.
-5. Each request has a 30-second limit. A `429` or `5xx` answer is retried
-   twice, after 0.5 and 1.5 seconds; any other error ends the read.
+5. Each request has a 30-second limit. A busy answer is retried twice,
+   after 0.5 and 1.5 seconds: a `429`, a `5xx`, or a `403` whose reason is
+   `rateLimitExceeded`, `userRateLimitExceeded` or `backendError`. Any other
+   error, such as a `403` for a permission, ends the read.
 
 The result is a map from path to file text. This is the engine's input as is:
 tax-wasm's functions take it as `files_json`, a JSON object from path to
@@ -73,7 +75,8 @@ sign in again.
 
 The files under the root follow the predecessor's data contract: entities,
 `estimates/<year>-scenario.json` (`estimate-scenario/v1`), ledgers, captures
-and the per-year folders. Each file names its own `schema`.
+and the per-year folders. Each file names its own `schema`. The demo
+household in `demo/` is a small, invented example of the layout.
 
 ## Writing (later phases)
 

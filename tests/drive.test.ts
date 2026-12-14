@@ -106,6 +106,15 @@ describe("busy, slow and abandoned requests", () => {
     expect(Object.keys(r.files)).toHaveLength(2);
   });
 
+  test("a 403 that says the rate limit was hit is retried like a 429", async () => {
+    let n = 0;
+    const d = fakeDrive();
+    const limited: typeof d.fetch = (url, init) =>
+      ++n === 1 ? Promise.resolve(new Response(fixture("error-403-rate.json"), { status: 403 })) : d.fetch(url, init);
+    const r = await readDataRoot(TOKEN, { fetch: limited, sleep: noWait });
+    expect(Object.keys(r.files)).toHaveLength(2);
+  });
+
   test("retries are bounded: a Drive that stays busy is an error", async () => {
     let n = 0;
     const busy = () => (n++, Promise.resolve(new Response(fixture("error-403.json"), { status: 503 })));
@@ -113,7 +122,7 @@ describe("busy, slow and abandoned requests", () => {
     expect(n).toBe(1 + RETRY_MS.length);
   });
 
-  test("a 4xx other than 429 is not retried", async () => {
+  test("a 4xx other than 429, or a 403 that is not a rate limit, is not retried", async () => {
     let n = 0;
     const d = fakeDrive({ status: [{ match: "taxWorkspace", code: 403 }] });
     const counting: typeof d.fetch = (u, i) => (n++, d.fetch(u, i));
