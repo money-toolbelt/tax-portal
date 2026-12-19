@@ -3,14 +3,16 @@ import { DriveError, SignInEnded } from "./http";
 import { NoDataRoot, accountEmail, readDataRoot, type DataRoot } from "./root";
 
 export type DataRootState =
+  /** Not signed in: nothing to read. */
+  | { kind: "idle" }
   | { kind: "loading" }
   | { kind: "ready"; data: DataRoot }
   | { kind: "none"; message: string }
   | { kind: "error"; message: string };
 
-/** Read the data root with `token`. `onEnded` is called on a 401; `onAccount` with the account's address. */
+/** Read the data root with `token` (none: nothing is read). `onEnded` is called on a 401; `onAccount` with the account's address. */
 export function useDataRoot(
-  token: string,
+  token: string | null,
   attempt: number,
   onEnded: () => void,
   onAccount: (email: string | null) => void,
@@ -20,6 +22,7 @@ export function useDataRoot(
   const key = `${attempt}:${token}`;
   const [answer, setAnswer] = useState<{ key: string; state: DataRootState } | null>(null);
   useEffect(() => {
+    if (!token) return;
     const stop = new AbortController();
     const live = () => !stop.signal.aborted;
     const setState = (state: DataRootState) => setAnswer({ key, state });
@@ -40,5 +43,6 @@ export function useDataRoot(
     );
     return () => stop.abort();
   }, [key, token, onEnded, onAccount]);
+  if (!token) return { kind: "idle" };
   return answer?.key === key ? answer.state : { kind: "loading" };
 }

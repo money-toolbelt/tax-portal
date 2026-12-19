@@ -33,7 +33,7 @@ export function Value({ value }: { value: unknown }): ReactNode {
     if (value.every(isRecord) && value.length) {
       const cols = [...new Set(value.flatMap((r) => Object.keys(r)))];
       return (
-        <table className="table compact">
+        <table className="table stack">
           <thead>
             <tr>
               {cols.map((c) => (
@@ -46,8 +46,9 @@ export function Value({ value }: { value: unknown }): ReactNode {
           <tbody>
             {value.map((r, i) => (
               <tr key={i}>
-                {cols.map((c) => (
-                  <td key={c}>
+                {cols.map((c, j) => (
+                  <td key={c} data-label={j === 0 ? undefined : label(c)}>
+                    {j === 0 && <span className="sr-only">{label(c)}: </span>}
                     <Value value={r[c]} />
                   </td>
                 ))}

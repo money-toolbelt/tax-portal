@@ -1,42 +1,46 @@
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+// The page: the app bar, the navigation, and the screen the address names.
+// Whose data it shows is either the demo household (invented, bundled with
+// the site) or the signed-in person's own data root in Google Drive.
+
+import { CloudOff, FolderSearch, KeyRound, LogIn, RotateCw, TriangleAlert } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { Auth, AuthState } from "./auth/start";
-import { EstimateView } from "./components/EstimateView";
-import { FilesView } from "./components/FilesView";
-import { ParamsView } from "./components/ParamsView";
-import { Notice } from "./components/ui";
+import { Skeleton, State } from "./components/ui";
 import { ViewBoundary } from "./components/ViewBoundary";
-import { DEMO_LABEL, demoFiles, demoMeta } from "./demo";
+import { demoFiles, demoMeta } from "./demo";
 import type { FileMeta } from "./drive/root";
 import { useDataRoot } from "./drive/useDataRoot";
-import type { Engine } from "./engine/engine";
 import { useEngine, type EngineState } from "./engine/useEngine";
+import { computeEstimate, type EstimateState } from "./estimate/compute";
+import { useScreen, type Screen } from "./routes";
+import { Deductions } from "./screens/Deductions";
+import { Gains } from "./screens/Gains";
+import { Income } from "./screens/Income";
+import { Overview } from "./screens/Overview";
+import { Payments } from "./screens/Payments";
+import { Sources } from "./screens/Sources";
+import { TaxYear } from "./screens/TaxYear";
+import { AccountSheet, AppBar, SampleBanner } from "./shell/AppBar";
+import { BottomNav, SideNav } from "./shell/Nav";
 
 export type Source = "demo" | "drive";
-const TABS = [
-  { id: "estimate", name: "Estimate" },
-  { id: "params", name: "Tax-year parameters" },
-  { id: "files", name: "Files" },
-] as const;
-type Tab = (typeof TABS)[number]["id"];
 
-const tabIn = (hash: string): Tab => TABS.find((t) => `#/${t.id}` === hash)?.id ?? "estimate";
-
-function useTab(): [Tab, (t: Tab) => void] {
-  const [tab, setTab] = useState<Tab>(() => tabIn(location.hash));
-  useEffect(() => {
-    const on = () => setTab(tabIn(location.hash));
-    addEventListener("hashchange", on);
-    return () => removeEventListener("hashchange", on);
-  }, []);
-  return [tab, (t) => (location.hash = `#/${t}`)];
+/** What a screen reads: the data root's files and what Drive said of each. */
+export interface Workspace {
+  source: Source;
+  files: Record<string, string>;
+  meta: Record<string, FileMeta>;
 }
 
 export function App({ auth }: { auth: Auth }) {
   const [state, setState] = useState<AuthState>(auth.initial);
   const [source, setSource] = useState<Source>(auth.initial.kind === "signed-in" ? "drive" : "demo");
   const [account, setAccount] = useState<string | null>(() => auth.account());
-  const [tab, setTab] = useTab();
+  const [sheet, setSheet] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [screen] = useScreen();
   const engine = useEngine();
+
   const remember = useCallback(
     (email: string | null) => {
       auth.rememberAccount(email);
@@ -44,217 +48,222 @@ export function App({ auth }: { auth: Auth }) {
     },
     [auth],
   );
-  const signIn = (otherAccount = false) => setState(auth.signIn({ otherAccount }));
   const ended = useCallback(() => setState(auth.ended()), [auth]);
+  const signIn = (otherAccount = false) => setState(auth.signIn({ otherAccount }));
+  const signOut = () => {
+    setState(auth.signOut());
+    setSource("demo");
+    setSheet(false);
+  };
+
+  // A new screen starts at its top.
+  useEffect(() => {
+    if (typeof scrollTo === "function") scrollTo({ top: 0 });
+  }, [screen]);
+
+  const token = state.kind === "signed-in" ? state.token : null;
+  const drive = useDataRoot(token, attempt, ended, remember);
+
+  const files = source === "demo" ? demoFiles : drive.kind === "ready" ? drive.data.files : null;
+  const meta = source === "demo" ? demoMeta : drive.kind === "ready" ? drive.data.meta : null;
+  const workspace = useMemo<Workspace | null>(() => (files && meta ? { source, files, meta } : null), [source, files, meta]);
+  const estimate = useMemo<EstimateState | null>(
+    () => (workspace && engine.kind === "ready" ? computeEstimate(engine.engine, workspace.files, { demo: workspace.source === "demo" }) : null),
+    [workspace, engine],
+  );
+
+  const signInButton = (label: string, otherAccount = false) => (
+    <button type="button" className="btn btn-primary" onClick={() => signIn(otherAccount)}>
+      <LogIn size={18} aria-hidden="true" />
+      {label}
+    </button>
+  );
+  const showDemo = (
+    <button type="button" className="btn" onClick={() => setSource("demo")}>
+      Show the demo household
+    </button>
+  );
+
+  // What stands between the screen and the person's own data, when it is theirs.
+  const blocked = ((): ReactNode => {
+    if (state.kind === "leaving") {
+      return <State icon={<LogIn size={22} />} title="Signing in with Google…" />;
+    }
+    if (source === "demo") return null;
+    switch (state.kind) {
+      case "off":
+        return (
+          <State icon={<KeyRound size={22} />} title="Sign-in is not set up" action={showDemo}>
+            <p>This copy of the site was built without its Google client ID, so it cannot read a Drive.</p>
+          </State>
+        );
+      case "ended":
+        return (
+          <State
+            icon={<KeyRound size={22} />}
+            tone="attention"
+            title="Your sign-in has ended"
+            action={
+              <>
+                {signInButton("Sign in again")}
+                {showDemo}
+              </>
+            }
+          >
+            <p>Google signs this page in for an hour at a time. Sign in again to keep reading your Drive.</p>
+          </State>
+        );
+      case "signed-out":
+        return (
+          <State icon={<LogIn size={22} />} title="Sign in to see your own data" action={signInButton("Sign in with Google")}>
+            <p>
+              Signing in lets this page see only the files Tax portal and its collector made in your Drive, for an hour
+              at a time.
+            </p>
+          </State>
+        );
+    }
+    switch (drive.kind) {
+      case "idle":
+      case "loading":
+        return <Skeleton label="Reading your Drive…" />;
+      case "none":
+        return (
+          <State
+            icon={<FolderSearch size={22} />}
+            title="No data yet"
+            action={
+              <>
+                {signInButton("Use another Google account", true)}
+                {showDemo}
+              </>
+            }
+          >
+            <p>
+              This Google account&apos;s Drive holds no tax data. <code>taxc</code>, on your Mac, creates the data root
+              in your Drive and uploads your tax data to it; this page reads it from there.
+            </p>
+          </State>
+        );
+      case "error":
+        return (
+          <State
+            icon={<CloudOff size={22} />}
+            tone="error"
+            title="Your Drive could not be read"
+            action={
+              <button type="button" className="btn btn-primary" onClick={() => setAttempt((n) => n + 1)}>
+                <RotateCw size={18} aria-hidden="true" />
+                Try again
+              </button>
+            }
+          >
+            <p>{drive.message}</p>
+          </State>
+        );
+      case "ready":
+        return null;
+    }
+  })();
 
   return (
     <div className="app">
-      <header className="top">
-        <h1 className="brand">Tax portal</h1>
-        <div className="switch" role="group" aria-label="Whose data">
-          <button type="button" aria-pressed={source === "demo"} onClick={() => setSource("demo")}>
-            {DEMO_LABEL}
-          </button>
-          <button type="button" aria-pressed={source === "drive"} onClick={() => setSource("drive")}>
-            Your Drive
-          </button>
-        </div>
-        {state.kind === "signed-in" && (
-          <div className="account">
-            <span className="muted">{account ?? "Signed in"}</span>
-            <button type="button" onClick={() => setState(auth.signOut())}>
-              Sign out
-            </button>
-          </div>
-        )}
-      </header>
-      <main className="page">
-        {source === "demo" ? (
-          <p className="demo-banner" role="note">
-            <strong>{DEMO_LABEL}.</strong> Every name and figure here is made up, and it is bundled with the site. Choose
-            Your Drive and sign in to see your own.
-          </p>
-        ) : (
-          <p className="lede">
-            Your own tax data, read from your Google Drive and computed here, in the page. There is no server: your data
-            goes only between your browser and Google.
-          </p>
-        )}
-        <nav className="tabs" aria-label="Views">
-          {TABS.map((t) => (
-            <a key={t.id} href={`#/${t.id}`} aria-current={tab === t.id ? "page" : undefined} onClick={() => setTab(t.id)}>
-              {t.name}
-            </a>
-          ))}
-        </nav>
-        {/* The Drive side stays mounted while another view shows, so switching
-            to the demo or the parameters and back does not read Drive again. */}
-        <div hidden={source !== "drive" || tab === "params"}>
-          <Drive state={state} remember={remember} signIn={signIn} ended={ended} engine={engine} tab={tab} />
-        </div>
-        {tab === "params" ? (
-          <ViewBoundary key="params">
-            <NeedsEngine engine={engine}>{(e) => <ParamsView engine={e} initialYear={new Date().getFullYear()} />}</NeedsEngine>
-          </ViewBoundary>
-        ) : (
-          source === "demo" && <Workspace tab={tab} engine={engine} files={demoFiles} meta={demoMeta} />
-        )}
-      </main>
-      <Footer engine={engine.kind === "ready" ? engine.engine : null} />
+      <AppBar state={state} account={account} onSignIn={() => signIn()} onAccount={() => setSheet(true)} />
+      <div className="layout">
+        <SideNav screen={screen} />
+        <main className="main" id="main">
+          {state.kind === "signed-out" && state.words && (
+            <p className="callout callout-attention" role="alert">
+              {state.words}
+            </p>
+          )}
+          {source === "demo" && state.kind !== "leaving" && (
+            <SampleBanner signedIn={state.kind === "signed-in"} onMine={() => setSource("drive")} />
+          )}
+          {blocked ?? (
+            <ViewBoundary key={screen}>
+              <ScreenView screen={screen} engine={engine} workspace={workspace} estimate={estimate} />
+            </ViewBoundary>
+          )}
+          <Footer />
+        </main>
+      </div>
+      <BottomNav screen={screen} />
+      <AccountSheet
+        open={sheet}
+        onClose={() => setSheet(false)}
+        state={state}
+        account={account}
+        source={source}
+        setSource={(s) => {
+          setSource(s);
+          setSheet(false);
+        }}
+        onSignIn={(other) => signIn(other)}
+        onSignOut={signOut}
+        engine={engine.kind === "ready" ? engine.engine : null}
+      />
     </div>
   );
 }
 
-/** The engine's views wait for it; a view that does not use it never does. */
-function NeedsEngine({ engine, children }: { engine: EngineState; children: (e: Engine) => ReactNode }) {
-  if (engine.kind === "loading") return <Notice title="Loading the engine…" />;
-  if (engine.kind === "error") return <Notice title="The engine did not load">{engine.message}</Notice>;
-  return <>{children(engine.engine)}</>;
-}
-
-function Workspace({
-  tab,
+function ScreenView({
+  screen,
   engine,
-  files,
-  meta,
+  workspace,
+  estimate,
 }: {
-  tab: Tab;
+  screen: Screen;
   engine: EngineState;
-  files: Record<string, string>;
-  meta: Record<string, FileMeta>;
+  workspace: Workspace | null;
+  estimate: EstimateState | null;
 }) {
-  return (
-    <ViewBoundary key={tab}>
-      {tab === "files" ? (
-        <FilesView meta={meta} read={files} />
-      ) : (
-        <NeedsEngine engine={engine}>{(e) => <EstimateView engine={e} files={files} />}</NeedsEngine>
-      )}
-    </ViewBoundary>
-  );
-}
-
-function Drive({
-  state,
-  remember,
-  signIn,
-  ended,
-  engine,
-  tab,
-}: {
-  state: AuthState;
-  remember: (email: string | null) => void;
-  signIn: (otherAccount?: boolean) => void;
-  ended: () => void;
-  engine: EngineState;
-  tab: Tab;
-}) {
-  const button = (label: string, otherAccount = false) => (
-    <button type="button" className="primary" onClick={() => signIn(otherAccount)}>
-      {label}
-    </button>
-  );
-  switch (state.kind) {
-    case "off":
-      return (
-        <Notice title="Sign-in is not set up">
-          <p>This copy of the site was built without its Google client ID, so it cannot read a Drive.</p>
-        </Notice>
-      );
-    case "leaving":
-      return <Notice title="Signing in with Google…" />;
-    case "ended":
-      return (
-        <Notice title="Your sign-in has ended" action={button("Sign in again")}>
-          <p>Google signs this page in for an hour at a time. Sign in again to keep reading your Drive.</p>
-        </Notice>
-      );
-    case "signed-out":
-      return (
-        <Notice title="Your data" action={button("Sign in with Google")}>
-          {state.words && <p className="warn">{state.words}</p>}
-          <p>
-            Signing in lets this page see only the files Tax portal and its collector made in your Drive (the{" "}
-            <code>drive.file</code> permission), for an hour at a time.
-          </p>
-        </Notice>
-      );
-    case "signed-in":
-      return (
-        <SignedIn
-          token={state.token}
-          remember={remember}
-          ended={ended}
-          otherAccount={button("Use another Google account", true)}
-          engine={engine}
-          tab={tab}
-        />
-      );
+  // The sources need no engine: what is in the data root shows whatever the engine does.
+  if (screen === "sources" && workspace) {
+    return <Sources workspace={workspace} engine={engine.kind === "ready" ? engine.engine : null} estimate={estimate} />;
+  }
+  if (engine.kind === "error") {
+    return (
+      <State
+        icon={<TriangleAlert size={22} />}
+        tone="error"
+        title="The engine did not load"
+        action={
+          <button type="button" className="btn btn-primary" onClick={() => location.reload()}>
+            <RotateCw size={18} aria-hidden="true" />
+            Reload
+          </button>
+        }
+      >
+        <p>{engine.message}</p>
+        <p className="muted small">If the site changed since this page opened, reloading it fetches the new engine.</p>
+      </State>
+    );
+  }
+  if (screen === "year") {
+    return engine.kind === "ready" ? <TaxYear engine={engine.engine} /> : <Skeleton label="Loading the engine…" />;
+  }
+  if (!workspace) return <Skeleton label="Reading your Drive…" />;
+  if (engine.kind === "loading" || !estimate) return <Skeleton label="Working out the estimate…" />;
+  switch (screen) {
+    case "overview":
+      return <Overview estimate={estimate} workspace={workspace} />;
+    case "income":
+      return <Income estimate={estimate} />;
+    case "gains":
+      return <Gains estimate={estimate} />;
+    case "deductions":
+      return <Deductions estimate={estimate} />;
+    case "payments":
+      return <Payments estimate={estimate} workspace={workspace} />;
   }
 }
 
-function SignedIn({
-  token,
-  remember,
-  ended,
-  otherAccount,
-  engine,
-  tab,
-}: {
-  token: string;
-  remember: (email: string | null) => void;
-  ended: () => void;
-  otherAccount: ReactNode;
-  engine: EngineState;
-  tab: Tab;
-}) {
-  const [attempt, setAttempt] = useState(0);
-  const data = useDataRoot(token, attempt, ended, remember);
-  switch (data.kind) {
-    case "loading":
-      return <Notice title="Reading your Drive…" />;
-    case "none":
-      return (
-        <Notice title="No data yet" action={otherAccount}>
-          <p>{data.message}</p>
-          <p>
-            <code>taxc</code> creates the data root in your Drive and uploads your tax data to it; this page reads it
-            from there.
-          </p>
-        </Notice>
-      );
-    case "error":
-      return (
-        <Notice
-          title="Your Drive could not be read"
-          action={
-            <button type="button" onClick={() => setAttempt((n) => n + 1)}>
-              Try again
-            </button>
-          }
-        >
-          <p>{data.message}</p>
-        </Notice>
-      );
-    case "ready":
-      return <Workspace tab={tab} engine={engine} files={data.data.files} meta={data.data.meta} />;
-  }
-}
-
-export function Footer({ engine }: { engine: Engine | null }) {
+function Footer() {
   return (
     <footer className="foot">
-      <a href="privacy.html">Privacy policy</a> · <a href="https://github.com/money-toolbelt/tax-portal">Source</a>
-      {engine && (
-        <>
-          {" "}
-          · Engine: tax-wasm {engine.version}, from{" "}
-          <a href={`https://github.com/money-toolbelt/tax-engine/tree/${__ENGINE_COMMIT__}`}>
-            tax-engine {__ENGINE_COMMIT__.slice(0, 7)}
-          </a>
-          , built with Rust {__ENGINE_RUST__}
-        </>
-      )}
+      <a href="privacy.html">Privacy policy</a>
+      <a href="https://github.com/money-toolbelt/tax-portal">Source code</a>
     </footer>
   );
 }

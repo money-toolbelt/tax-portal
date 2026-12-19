@@ -14,9 +14,20 @@ export const demoFiles: Record<string, string> = Object.fromEntries(
     .sort(([a], [b]) => (a < b ? -1 : 1)),
 );
 
+// When each demo file was last "updated", in days before the page opened:
+// invented, so the Sources screen shows how freshness reads.
+const DEMO_AGE_DAYS: Record<string, number> = { "entities.json": 12, "estimates/2026-scenario.json": 2 };
+const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
+
 export const demoMeta: Record<string, FileMeta> = Object.fromEntries(
   Object.entries(demoFiles).map(([path, text]) => [
     path,
-    { id: `demo:${path}`, md5Checksum: null, size: new TextEncoder().encode(text).length, modifiedTime: null, mimeType: "application/json" },
+    {
+      id: `demo:${path}`,
+      md5Checksum: null,
+      size: new TextEncoder().encode(text).length,
+      modifiedTime: path in DEMO_AGE_DAYS ? daysAgo(DEMO_AGE_DAYS[path] as number) : null,
+      mimeType: "application/json",
+    },
   ]),
 );

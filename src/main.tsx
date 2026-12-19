@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import { browser, startAuth } from "./auth/start";
+import { registerServiceWorker } from "./sw-register";
 import "./styles.css";
 
 const root = document.getElementById("root");
@@ -16,4 +17,5 @@ if (window.top !== window.self) {
       <App auth={auth} />
     </StrictMode>,
   );
+  registerServiceWorker();
 }
