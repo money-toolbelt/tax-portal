@@ -106,15 +106,50 @@ self.addEventListener("fetch", (event) => {
 `;
 }
 
-export function pwa(): Plugin {
+/**
+ * The worker that takes the app's worker off every browser that installed
+ * it: it deletes this app's caches (only those: the origin's cache storage
+ * is shared with any other site on it) and unregisters itself. A plain
+ * revert cannot do this, since a browser keeps its worker until a new
+ * `sw.js` replaces it.
+ */
+export function withdrawalWorker(): string {
+  return `// tax-portal: this site no longer runs a service worker. This one
+// removes the earlier one's caches and itself.
+const PREFIX = ${JSON.stringify(CACHE_PREFIX)};
+self.addEventListener("install", () => self.skipWaiting());
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches
+      .keys()
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith(PREFIX)).map((k) => caches.delete(k))))
+      .then(() => self.registration.unregister()),
+  );
+});
+`;
+}
+
+/**
+ * Writes `sw.js` into the build: the shell's worker, or with `withdraw` the
+ * worker that removes it. `withdraw` also tells the page (`__PWA_WITHDRAWN__`)
+ * not to register a worker again.
+ */
+export function pwa({ withdraw = false }: { withdraw?: boolean } = {}): Plugin {
   let outDir = "";
+  let building = false;
   return {
     name: "tax-portal-pwa",
-    apply: "build",
+    config: () => ({ define: { __PWA_WITHDRAWN__: JSON.stringify(withdraw) } }),
     configResolved(config) {
       outDir = resolve(config.root, config.build.outDir);
+      building = config.command === "build";
     },
     closeBundle() {
+      if (!building) return;
+      if (withdraw) {
+        writeFileSync(join(outDir, SW_FILE), withdrawalWorker());
+        return;
+      }
       const paths = shellPaths(outDir);
       writeFileSync(join(outDir, SW_FILE), serviceWorker(paths, shellVersion(outDir, paths)));
     },

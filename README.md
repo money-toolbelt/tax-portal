@@ -74,19 +74,11 @@ cache.
 A browser keeps an installed worker until a new `sw.js` replaces it, so
 removing the worker (or reverting the change that added it) does not take
 it off phones: while offline, or when the network is slower than 4 seconds,
-they would keep opening the last build it kept. To withdraw it, deploy a
-`public/sw.js` in its place that deletes its caches and unregisters itself:
-
-```js
-self.addEventListener("install", () => self.skipWaiting());
-self.addEventListener("activate", (e) =>
-  e.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(keys.map((k) => caches.delete(k))))
-      .then(() => self.registration.unregister()),
-  ),
-);
-```
+they would keep opening the last build it kept. To withdraw it, build with
+`pwa({ withdraw: true })` in `vite.config.ts`. The build then writes a
+`sw.js` that deletes this app's caches (`tax-portal-shell-*`, not the rest
+of the origin's) and unregisters itself, and the page stops registering a
+worker. Keep that build deployed until the installed phones have opened it.
 The data root's discovery and reading contract is
 [docs/data-root.md](docs/data-root.md).
 
@@ -125,6 +117,12 @@ computed for it ahead of time (`src/precomputed/`); a Drive's data shows
 "not in this build yet" instead. Its files
 follow the predecessor's data contract (`estimate-scenario/v1`,
 `tax-entities/v1`), and the tests check them against it.
+
+After changing anything in `demo/`, compute
+`src/precomputed/demo-estimate-2026.json` again with tax-engine's
+`estimate`, and update the engine commit, the as-of date and the file
+digests in `demo-estimate-2026.inputs.json`. The tests fail until the
+digests match the demo files.
 
 `public/privacy.html` is served as-is at `/tax-portal/privacy.html`; the
 OAuth consent screen links to it.

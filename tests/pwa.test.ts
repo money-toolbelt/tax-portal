@@ -1,7 +1,7 @@
 // The service worker tools/pwa.ts writes, run against a fake of the worker's
 // world: what it keeps, and what it leaves alone.
 import { describe, expect, test } from "vitest";
-import { CACHE_PREFIX, serviceWorker } from "../tools/pwa";
+import { CACHE_PREFIX, serviceWorker, withdrawalWorker } from "../tools/pwa";
 
 type Handler = (event: { request: Request; respondWith: (r: Promise<Response>) => void; waitUntil: (p: Promise<unknown>) => void }) => void;
 
@@ -43,5 +43,31 @@ describe("the service worker", () => {
 
   test("its caches are named for the build", () => {
     expect(serviceWorker([], "abc")).toContain(JSON.stringify(`${CACHE_PREFIX}abc`));
+  });
+});
+
+describe("the withdrawal worker", () => {
+  test("deletes only this app's caches, then unregisters itself", async () => {
+    const handlers: Record<string, (e: { waitUntil: (p: Promise<unknown>) => void }) => void> = {};
+    const deleted: string[] = [];
+    let unregistered = false;
+    let skipped = false;
+    const self = {
+      addEventListener: (type: string, h: (typeof handlers)[string]) => (handlers[type] = h),
+      skipWaiting: () => (skipped = true),
+      registration: { unregister: async () => (unregistered = true) },
+    };
+    const caches = {
+      keys: async () => [`${CACHE_PREFIX}abc`, `${CACHE_PREFIX}def`, "another-app-on-this-origin"],
+      delete: async (k: string) => deleted.push(k),
+    };
+    new Function("self", "caches", withdrawalWorker())(self, caches);
+    handlers.install?.({ waitUntil: () => {} });
+    let done: Promise<unknown> = Promise.resolve();
+    handlers.activate?.({ waitUntil: (p) => (done = p) });
+    await done;
+    expect(skipped).toBe(true);
+    expect(deleted).toEqual([`${CACHE_PREFIX}abc`, `${CACHE_PREFIX}def`]);
+    expect(unregistered).toBe(true);
   });
 });

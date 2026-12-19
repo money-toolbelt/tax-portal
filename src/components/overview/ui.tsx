@@ -96,6 +96,7 @@ export function InfoTip({
 }) {
   const id = useId();
   const btnRef = useRef<HTMLButtonElement>(null);
+  const popRef = useRef<HTMLSpanElement>(null);
   const [pinned, setPinned] = useState(autoOpen);
   const [hover, setHover] = useState(false);
   const [focus, setFocus] = useState(false);
@@ -111,6 +112,9 @@ export function InfoTip({
     if (!open) return;
     const onEscape = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
+        // Focus inside the card goes back to its button before the card
+        // hides, so it never falls to the page.
+        if (popRef.current?.contains(document.activeElement)) btnRef.current?.focus();
         setPinned(false);
         setDismissed(true);
       }
@@ -135,9 +139,10 @@ export function InfoTip({
       onMouseLeave={() => {
         leaving.current = setTimeout(() => setHover(false), 300);
       }}
-      onFocus={() => {
+      onFocus={(e) => {
         setFocus(true);
-        setDismissed(false);
+        // A move within the tip (the card back to its button) keeps it as it is.
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDismissed(false);
       }}
       onBlur={(e) => {
         if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
@@ -163,6 +168,9 @@ export function InfoTip({
       <span
         className={`infotip-pop${wide ? " infotip-pop-wide" : ""}${open ? " infotip-pop-open" : ""}`}
         id={id}
+        ref={popRef}
+        role="group"
+        aria-label={label}
         tabIndex={open ? 0 : undefined}
       >
         {children}

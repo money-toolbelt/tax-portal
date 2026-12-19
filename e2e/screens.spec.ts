@@ -54,6 +54,7 @@ test("an open detail tip stays on the screen", async ({ page }) => {
   await expect(tip).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(tip).toBeHidden();
+  await expect(page.getByRole("button", { name: "The safe-harbor rule" })).toBeFocused();
 });
 
 test("moving to a screen names it and puts focus on its heading", async ({ page }) => {

@@ -69,6 +69,9 @@ function TaxOnIt({ est }: { est: Estimate }) {
         {(num(other) ?? 0) > 0 && <Row label="Other credits" value={minus(other)} />}
         {(num(niit) ?? 0) > 0 && <Row label="Net investment income tax" value={dollars(niit)} />}
         {(num(medicare) ?? 0) > 0 && <Row label="Additional Medicare Tax" value={dollars(medicare)} />}
+        {(num(est.payments?.refundable_credits) ?? 0) > 0 && (
+          <Row label="Refundable credits" hint="The ACTC and the refundable American Opportunity credit" value={minus(est.payments?.refundable_credits)} />
+        )}
         <Row total label="Total tax" value={dollars(est.total_liability)} />
       </ul>
     </Section>

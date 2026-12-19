@@ -3,7 +3,7 @@
 // those go to Google's hosts, which it leaves alone (tools/pwa.ts writes it).
 
 export function registerServiceWorker(nav: Navigator = navigator): void {
-  if (!import.meta.env.PROD || !("serviceWorker" in nav)) return;
+  if (!import.meta.env.PROD || __PWA_WITHDRAWN__ || !("serviceWorker" in nav)) return;
   const url = `${import.meta.env.BASE_URL}sw.js`;
   // After the page has loaded, so installing never slows the first paint.
   addEventListener("load", () => {
