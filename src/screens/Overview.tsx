@@ -32,6 +32,16 @@ export function Overview({ estimate, workspace }: { estimate: EstimateState; wor
 
 function NextDueFigure({ est }: { est: Estimate }) {
   const next = nextDue(est);
+  if (next.kind === "unknown") {
+    return (
+      <div className="figure">
+        <dt>Next due</dt>
+        <dd>
+          —<small>No installment dates in this estimate</small>
+        </dd>
+      </div>
+    );
+  }
   if (next.kind === "none") {
     return (
       <div className="figure">

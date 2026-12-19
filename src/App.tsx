@@ -3,7 +3,7 @@
 // the site) or the signed-in person's own data root in Google Drive.
 
 import { CloudOff, FolderSearch, KeyRound, LogIn, RotateCw, TriangleAlert } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Auth, AuthState } from "./auth/start";
 import { Skeleton, State } from "./components/ui";
 import { ViewBoundary } from "./components/ViewBoundary";
@@ -12,7 +12,7 @@ import type { FileMeta } from "./drive/root";
 import { useDataRoot } from "./drive/useDataRoot";
 import { useEngine, type EngineState } from "./engine/useEngine";
 import { computeEstimate, type EstimateState } from "./estimate/compute";
-import { useScreen, type Screen } from "./routes";
+import { SCREENS, useScreen, type Screen } from "./routes";
 import { Deductions } from "./screens/Deductions";
 import { Gains } from "./screens/Gains";
 import { Income } from "./screens/Income";
@@ -50,16 +50,34 @@ export function App({ auth }: { auth: Auth }) {
   );
   const ended = useCallback(() => setState(auth.ended()), [auth]);
   const signIn = (otherAccount = false) => setState(auth.signIn({ otherAccount }));
+  // Set when the next render should put focus on the screen's heading: after
+  // a change of screen, and after signing out (whose button goes away with
+  // its sheet), so keyboard and screen-reader users keep their place.
+  const refocus = useRef(false);
   const signOut = () => {
     setState(auth.signOut());
     setSource("demo");
     setSheet(false);
+    refocus.current = true;
   };
 
-  // A new screen starts at its top.
+  // A new screen starts at its top, names itself in the title, and (after
+  // the first load) takes focus at its heading.
+  const shown = useRef(screen);
   useEffect(() => {
+    document.title = screen === "overview" ? "Tax portal" : `${SCREENS.find((s) => s.id === screen)?.name} · Tax portal`;
     if (typeof scrollTo === "function") scrollTo({ top: 0 });
+    if (shown.current !== screen) refocus.current = true;
+    shown.current = screen;
   }, [screen]);
+  useEffect(() => {
+    if (!refocus.current) return;
+    refocus.current = false;
+    const target = document.querySelector<HTMLElement>("#main h1") ?? document.getElementById("main");
+    if (!target) return;
+    if (!target.hasAttribute("tabindex")) target.tabIndex = -1;
+    target.focus({ preventScroll: true });
+  });
 
   const token = state.kind === "signed-in" ? state.token : null;
   const drive = useDataRoot(token, attempt, ended, remember);
@@ -171,7 +189,7 @@ export function App({ auth }: { auth: Auth }) {
       <AppBar state={state} account={account} onSignIn={() => signIn()} onAccount={() => setSheet(true)} />
       <div className="layout">
         <SideNav screen={screen} />
-        <main className="main" id="main">
+        <main className="main" id="main" tabIndex={-1}>
           {state.kind === "signed-out" && state.words && (
             <p className="callout callout-attention" role="alert">
               {state.words}

@@ -87,7 +87,7 @@ describe("signed in", () => {
     expect(screen.getByRole("button", { name: "Account: signed in" })).toBeTruthy();
   });
 
-  test("signing out goes back to the demo, and the state card takes focus, not the page", async () => {
+  test("signing out goes back to the demo, with focus on the screen, not the page", async () => {
     vi.stubGlobal("fetch", fakeDrive().fetch);
     render(<App auth={auth(signedIn())} />);
     await screen.findByText("The 2026 estimate is not in this build yet");
@@ -98,6 +98,25 @@ describe("signed in", () => {
     act(() => out.click());
     expect(screen.getByRole("note").textContent).toMatch(/Sample data/);
     expect(screen.getByRole("button", { name: "Sign in" })).toBeTruthy();
+    const main = document.getElementById("main") as HTMLElement;
+    expect(document.activeElement).not.toBe(document.body);
+    expect(main.contains(document.activeElement)).toBe(true);
+  });
+
+  test("a change of screen names it in the title and puts focus on its heading", async () => {
+    render(<App auth={auth({ kind: "signed-out", words: "" })} />);
+    await screen.findByTestId("headline");
+    act(() => {
+      location.hash = "#/payments";
+      dispatchEvent(new HashChangeEvent("hashchange"));
+    });
+    const h1 = await screen.findByRole("heading", { level: 1, name: "Payments" });
+    expect(document.title).toBe("Payments · Tax portal");
+    expect(document.activeElement).toBe(h1);
+    act(() => {
+      location.hash = "#/";
+      dispatchEvent(new HashChangeEvent("hashchange"));
+    });
   });
 
   test("a 401 turns into the sign-in-ended state", async () => {

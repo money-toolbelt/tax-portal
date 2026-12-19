@@ -118,14 +118,32 @@ export function InfoTip({
     document.addEventListener("keydown", onEscape);
     return () => document.removeEventListener("keydown", onEscape);
   }, [open]);
+  // Hover reveals the tip after a short grace period on leaving, so the
+  // pointer can cross from the button to the card (WCAG 1.4.13). Focus
+  // anywhere inside the tip, the card included, keeps it open, so a keyboard
+  // user can move into a long trail and scroll it.
+  const leaving = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(leaving.current), []);
   return (
     <span
       className="infotip"
       onMouseEnter={() => {
+        clearTimeout(leaving.current);
         setHover(true);
         setDismissed(false);
       }}
-      onMouseLeave={() => setHover(false)}
+      onMouseLeave={() => {
+        leaving.current = setTimeout(() => setHover(false), 300);
+      }}
+      onFocus={() => {
+        setFocus(true);
+        setDismissed(false);
+      }}
+      onBlur={(e) => {
+        if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
+        setFocus(false);
+        setPinned(false);
+      }}
     >
       <button
         ref={btnRef}
@@ -139,20 +157,13 @@ export function InfoTip({
           setPinned((p) => !p);
           setDismissed(false);
         }}
-        onFocus={() => {
-          setFocus(true);
-          setDismissed(false);
-        }}
-        onBlur={() => {
-          setFocus(false);
-          setPinned(false);
-        }}
       >
         <span aria-hidden="true">i</span>
       </button>
       <span
         className={`infotip-pop${wide ? " infotip-pop-wide" : ""}${open ? " infotip-pop-open" : ""}`}
         id={id}
+        tabIndex={open ? 0 : undefined}
       >
         {children}
       </span>

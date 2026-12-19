@@ -3,7 +3,9 @@
 // (src/precomputed/demo-estimate-2026.json: invented data, as tax-engine
 // computes it), and the overview's sums of it.
 import { cleanup, render, screen } from "@testing-library/react";
-import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
 import { afterEach, describe, expect, test } from "vitest";
 import type { Workspace } from "../src/App";
 import { demoFiles, demoMeta } from "../src/demo";
@@ -61,11 +63,35 @@ describe("the overview's figures", () => {
     expect(paid(est)?.amount).toBe("24000.00");
     expect(nextDue(est)).toMatchObject({ kind: "installment", due: "2027-01-15", pay: 0, index: 4, of: 4 });
     expect(nextDue({ ...est, as_of: "2027-02-01" })).toEqual({ kind: "none" });
+    const noSchedule = { ...est, safe_harbor: { ...est.safe_harbor, schedule: [] } } as Estimate;
+    expect(nextDue(noSchedule)).toEqual({ kind: "unknown" });
+  });
+
+  test("paid is set against the total tax net of refundable credits, so the two differ by the balance", () => {
+    const p = est.payments!;
+    const credit = { ...est, payments: { ...p, refundable_credits: { amount: "500.00" }, total_with_refundable_credits: { amount: "24500.00" } } } as Estimate;
+    expect(paid(credit)?.amount).toBe("24000.00");
   });
 
   test("an amount owed reads as one, in the attention tone", () => {
     const owed = { ...est, balance: { kind: "due", amount: { amount: "1200.00" } } };
     expect(headline(owed)).toMatchObject({ title: "About $1,200 to pay", tone: "attention" });
+  });
+});
+
+describe("the demo's precomputed estimate", () => {
+  // Made by tax-engine from demo/ (src/precomputed/demo-estimate-2026.inputs.json
+  // names the engine and the inputs). A changed demo file needs the estimate
+  // computed again; this keeps the public demo from showing stale totals.
+  test("was computed from the demo files as they are", () => {
+    const meta = JSON.parse(readFileSync("src/precomputed/demo-estimate-2026.inputs.json", "utf8"));
+    const files = readdirSync("demo", { recursive: true, withFileTypes: true })
+      .filter((d) => d.isFile())
+      .map((d) => join(d.parentPath, d.name))
+      .sort();
+    const now = Object.fromEntries(files.map((f) => [f, createHash("sha256").update(readFileSync(f)).digest("hex")]));
+    expect(now).toEqual(meta.inputs_sha256);
+    expect(est.as_of).toBe(meta.as_of);
   });
 });
 

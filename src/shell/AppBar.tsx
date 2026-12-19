@@ -23,7 +23,7 @@ export function AppBar({
   return (
     <header className="bar">
       <div className="bar-inner">
-        <a className="brand" href="#/" aria-label="Tax portal, overview">
+        <a className="brand" href="#/" aria-label="Money toolbelt Tax, overview">
           <Logo className="brand-logo" />
           <span className="brand-name">
             <small>Money toolbelt</small>

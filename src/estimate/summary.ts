@@ -43,11 +43,15 @@ export type NextDue =
   /** An installment still to come: its date, and what to pay by it (0 when nothing). */
   | { kind: "installment"; due: string; pay: number; index: number; of: number; status: string }
   /** Every installment date of the year has passed. */
-  | { kind: "none" };
+  /** Every installment date in the schedule is before `as_of`. */
+  | { kind: "none" }
+  /** The answer carries no installment schedule. */
+  | { kind: "unknown" };
 
 /** The first installment due on or after the estimate's as-of date. */
 export function nextDue(est: Estimate): NextDue {
   const schedule = est.safe_harbor?.schedule ?? [];
+  if (schedule.length === 0) return { kind: "unknown" };
   const i = schedule.findIndex((s) => typeof s.due === "string" && s.due >= est.as_of);
   const row = schedule[i];
   if (!row?.due) return { kind: "none" };
@@ -76,8 +80,11 @@ export function headline(est: Estimate): Headline {
   }
 }
 
-/** What has been paid or withheld toward the year, with the refundable credits when there are any. */
+/**
+ * What has been paid or withheld toward the year. The refundable credits are
+ * left out: `total_liability`, the total tax shown beside this, is already
+ * net of them, so paid less total tax is the balance.
+ */
 export function paid(est: Estimate): Money | undefined {
-  const p = est.payments;
-  return (num(p?.refundable_credits) ?? 0) > 0 ? p?.total_with_refundable_credits : p?.total;
+  return est.payments?.total;
 }

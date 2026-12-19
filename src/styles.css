@@ -124,6 +124,17 @@ body {
      word from ever making it scroll sideways. */
   overflow-x: clip;
 }
+/* What scrolls into view for keyboard focus clears the sticky top bar and
+   the fixed bottom bar, so neither hides it (WCAG 2.4.11). */
+html {
+  scroll-padding-top: calc(var(--bar-h) + var(--safe-top) + 8px);
+  scroll-padding-bottom: calc(var(--nav-h) + var(--safe-bottom) + 20px);
+}
+@media (min-width: 900px) {
+  html {
+    scroll-padding-bottom: 0;
+  }
+}
 body {
   min-height: 100dvh;
   font-variant-numeric: tabular-nums;
@@ -1123,4 +1134,12 @@ input {
   .table.stack td:not([data-label]):not(:first-child) {
     justify-content: flex-end;
   }
+}
+
+.stale {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 600;
 }

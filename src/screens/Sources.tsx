@@ -2,7 +2,7 @@
 // root and how fresh it is, where each input figure came from, the scenario
 // the estimate is computed from, and the engine that computed it.
 
-import { FileWarning } from "lucide-react";
+import { Clock, FileWarning } from "lucide-react";
 import type { Workspace } from "../App";
 import { InputFigures, Row, SyncedNote } from "../components/overview/panels";
 import { Section } from "../components/overview/ui";
@@ -70,7 +70,7 @@ export function Sources({ workspace, engine, estimate }: { workspace: Workspace;
 
       <Section
         title="Files"
-        subtitle={`${paths.length} file${paths.length === 1 ? "" : "s"}, ${Object.keys(workspace.files).length} read by the engine. Older than ${STALE_DAYS} days is marked.`}
+        subtitle={`${paths.length} file${paths.length === 1 ? "" : "s"}, ${Object.keys(workspace.files).length} read by the engine. A file older than ${STALE_DAYS} days says so.`}
       >
         <ul className="rows" aria-label="Files in the data root">
           {paths.map((p) => (
@@ -140,7 +140,17 @@ function FileRow({ path, meta, read }: { path: string; meta: FileMeta; read: boo
       hint={[bytes(meta.size), read ? "Read by the engine" : "Listed, not read"].filter(Boolean).join(" · ")}
       value={
         meta.modifiedTime ? (
-          <span className={stale ? "attention" : undefined}>Updated {ago(meta.modifiedTime)}</span>
+          <span className={stale ? "attention" : undefined}>
+            Updated {ago(meta.modifiedTime)}
+            {stale && (
+              <>
+                <br />
+                <span className="stale">
+                  <Clock size={14} aria-hidden="true" /> Over {STALE_DAYS} days old
+                </span>
+              </>
+            )}
+          </span>
         ) : (
           <span className="muted">No date</span>
         )

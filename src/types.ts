@@ -1188,6 +1188,9 @@ export interface Estimate {
     federal_withholding_ytd?: Money;
     planned_additional_withholding?: Money;
     withholding_total?: Money;
+    /** Additional Medicare Tax withheld (W-2 box 6 over the regular
+     *  Medicare rate), part of the withholding credit. */
+    additional_medicare_withheld?: Money;
     /** Federal income tax withheld from dividends and interest (1099 box 4,
      *  1040 line 25b), inside the withholding credit. */
     backup_withholding?: Money;

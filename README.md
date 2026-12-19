@@ -70,6 +70,23 @@ the files of that build (the app shell) and answers only requests for them,
 and for the app's pages when the network is down. It leaves every other host
 alone and stores nothing at run time, so no Drive data or token reaches its
 cache.
+
+A browser keeps an installed worker until a new `sw.js` replaces it, so
+removing the worker (or reverting the change that added it) does not take
+it off phones: while offline, or when the network is slower than 4 seconds,
+they would keep opening the last build it kept. To withdraw it, deploy a
+`public/sw.js` in its place that deletes its caches and unregisters itself:
+
+```js
+self.addEventListener("install", () => self.skipWaiting());
+self.addEventListener("activate", (e) =>
+  e.waitUntil(
+    caches.keys()
+      .then((keys) => Promise.all(keys.map((k) => caches.delete(k))))
+      .then(() => self.registration.unregister()),
+  ),
+);
+```
 The data root's discovery and reading contract is
 [docs/data-root.md](docs/data-root.md).
 

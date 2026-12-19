@@ -55,6 +55,9 @@ function Paid({ est, paid }: { est: Estimate; paid: Paid[] }) {
         {(num(p?.planned_additional_withholding) ?? 0) > 0 && (
           <Row label="Withholding still planned" value={dollars(p?.planned_additional_withholding)} />
         )}
+        {(num(p?.additional_medicare_withheld) ?? 0) > 0 && (
+          <Row label="Additional Medicare Tax withheld" value={dollars(p?.additional_medicare_withheld)} />
+        )}
         {(num(p?.backup_withholding) ?? 0) > 0 && <Row label="Backup withholding" value={dollars(p?.backup_withholding)} />}
         {(num(p?.retirement_withholding) ?? 0) > 0 && (
           <Row label="Withheld from retirement payouts" value={dollars(p?.retirement_withholding)} />
@@ -62,9 +65,16 @@ function Paid({ est, paid }: { est: Estimate; paid: Paid[] }) {
         {paid.map((x, i) => (
           <Row key={`${x.date}-${i}`} label="Estimated payment" hint={day(x.date)} value={dollars({ amount: x.amount })} />
         ))}
-        {(num(p?.refundable_credits) ?? 0) > 0 && <Row label="Refundable credits" value={dollars(p?.refundable_credits)} />}
-        <Row total label="Paid or withheld" value={dollars(p?.total_with_refundable_credits ?? p?.total)} />
-        <Row label="Total tax" value={dollars(est.total_liability)} />
+        <Row total label="Paid or withheld" value={dollars(p?.total)} />
+        <Row
+          label="Total tax"
+          hint={
+            (num(p?.refundable_credits) ?? 0) > 0
+              ? `After ${dollars(p?.refundable_credits)} of refundable credits`
+              : undefined
+          }
+          value={dollars(est.total_liability)}
+        />
         <Row
           total
           label={b.kind === "refund" ? "Refund" : b.kind === "owed" ? "Left to pay" : "Balance"}
@@ -90,41 +100,41 @@ function Installments({ est }: { est: Estimate }) {
       subtitle="What the safe harbor needs paid by each date, counted from the start of the year"
       right={<span className={`pill pill-${harborTone(est.safe_harbor?.status)}`}>{harborLabel(est.safe_harbor?.status)}</span>}
     >
-      <table className="table stack" aria-label="Installments">
-        <thead>
-          <tr>
-            <th scope="col">Due</th>
-            <th scope="col" className="num">
+      <table role="table" className="table stack" aria-label="Installments">
+        <thead role="rowgroup">
+          <tr role="row">
+            <th role="columnheader" scope="col">Due</th>
+            <th role="columnheader" scope="col" className="num">
               Needed by then
             </th>
-            <th scope="col" className="num">
+            <th role="columnheader" scope="col" className="num">
               Paid by then
             </th>
-            <th scope="col" className="num">
+            <th role="columnheader" scope="col" className="num">
               To pay
             </th>
-            <th scope="col">Status</th>
+            <th role="columnheader" scope="col">Status</th>
           </tr>
         </thead>
-        <tbody>
+        <tbody role="rowgroup">
           {schedule.map((s, i) => {
             const pay = num(s.pay) ?? 0;
             const tone = s.status === "short" ? "pill-warn" : s.status === "upcoming" ? "" : "pill-ok";
             return (
-              <tr key={s.due ?? i}>
-                <td>
+              <tr role="row" key={s.due ?? i}>
+                <td role="cell">
                   {s.due ? day(s.due) : "—"} <span className="muted small">({ordinal(i + 1)})</span>
                 </td>
-                <td className="num" data-label="Needed by then">
+                <td role="cell" className="num" data-label="Needed by then">
                   {dollars(s.cumulative_required)}
                 </td>
-                <td className="num" data-label="Paid by then">
+                <td role="cell" className="num" data-label="Paid by then">
                   {dollars(s.cumulative_credited)}
                 </td>
-                <td className="num" data-label="To pay">
+                <td role="cell" className="num" data-label="To pay">
                   <span className={pay > 0 ? "attention" : undefined}>{dollars(s.pay)}</span>
                 </td>
-                <td data-label="Status">
+                <td role="cell" data-label="Status">
                   <span className={`pill ${tone}`}>{STATUS[s.status ?? ""] ?? s.status}</span>
                 </td>
               </tr>

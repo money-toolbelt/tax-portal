@@ -49,6 +49,19 @@ test("an open detail tip stays on the screen", async ({ page }) => {
   expect(box && box.x).toBeGreaterThanOrEqual(0);
   expect(box && box.x + box.width).toBeLessThanOrEqual(page.viewportSize()?.width ?? 0);
   await expectPhoneRules(page);
+  // Focus can move into the card (to scroll a long one) without closing it.
+  await tip.focus();
+  await expect(tip).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(tip).toBeHidden();
+});
+
+test("moving to a screen names it and puts focus on its heading", async ({ page }) => {
+  await page.goto("./");
+  await page.getByRole("link", { name: /^Income/ }).first().click();
+  const h1 = page.getByRole("heading", { name: "Income", level: 1 });
+  await expect(h1).toBeFocused();
+  await expect(page).toHaveTitle("Income · Tax portal");
 });
 
 test("the account sheet, signed out", async ({ page }) => {

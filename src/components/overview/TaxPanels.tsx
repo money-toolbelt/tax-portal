@@ -37,35 +37,35 @@ export function TaxBracketsCard({
       title="Tax brackets"
       subtitle="How the ordinary tax adds up: each bracket's slice of income and the tax on it"
     >
-      <table className="table stack" aria-label="Ordinary bracket ladder">
-        <thead>
-          <tr>
-            <th scope="col">Rate</th>
-            <th scope="col">Bracket</th>
-            <th scope="col" className="num">
+      <table role="table" className="table stack" aria-label="Ordinary bracket ladder">
+        <thead role="rowgroup">
+          <tr role="row">
+            <th role="columnheader" scope="col">Rate</th>
+            <th role="columnheader" scope="col">Bracket</th>
+            <th role="columnheader" scope="col" className="num">
               Income in it
             </th>
-            <th scope="col" className="num">
+            <th role="columnheader" scope="col" className="num">
               Tax
             </th>
           </tr>
         </thead>
-        <tbody>
+        <tbody role="rowgroup">
           {bands.map((b, i) => (
-            <tr key={i}>
-              <td>{b.rate}</td>
-              <td data-label="Bracket">{rangeOf(b)}</td>
-              <td className="num" data-label="Income in it">
+            <tr role="row" key={i}>
+              <td role="cell">{b.rate}</td>
+              <td role="cell" data-label="Bracket">{rangeOf(b)}</td>
+              <td role="cell" className="num" data-label="Income in it">
                 {usd(b.income)}
               </td>
-              <td className="num" data-label="Tax">
+              <td role="cell" className="num" data-label="Tax">
                 {usd(b.tax)}
               </td>
             </tr>
           ))}
-          <tr className="row-total">
-            <td colSpan={3}>Ordinary tax</td>
-            <td className="num" data-label="Total">
+          <tr role="row" className="row-total">
+            <td role="cell" colSpan={3}>Ordinary tax</td>
+            <td role="cell" className="num" data-label="Total">
               {usd(tax?.ordinary)}
             </td>
           </tr>
@@ -182,31 +182,31 @@ export function BankedLosses({
               activity is sold in a taxable sale (§469(g)).
             </InfoTip>
           </div>
-          <table className="table stack" aria-label="Passive-loss flow">
-            <tbody>
-              <tr>
-                <td>
+          <table role="table" className="table stack" aria-label="Passive-loss flow">
+            <tbody role="rowgroup">
+              <tr role="row">
+                <td role="cell">
                   Carried in from prior years (Form 8582)
                   {trails && <FigureTrailTip path="passive_loss_carryforward" ctx={trails} />}
                 </td>
-                <td className="num">{USD.format(palIn)}</td>
+                <td role="cell" className="num">{USD.format(palIn)}</td>
               </tr>
-              <tr>
-                <td>
+              <tr role="row">
+                <td role="cell">
                   This year&apos;s rental result{palRental < 0 ? " (a loss)" : ""} — from the
                   Schedule E worksheet
                 </td>
-                <td className="num">{USD.format(palRental)}</td>
+                <td role="cell" className="num">{USD.format(palRental)}</td>
               </tr>
               {palAllowed !== 0 && (
-                <tr>
-                  <td>Reached AGI this year (negative = a deducted loss)</td>
-                  <td className="num">{USD.format(palAllowed)}</td>
+                <tr role="row">
+                  <td role="cell">Reached AGI this year (negative = a deducted loss)</td>
+                  <td role="cell" className="num">{USD.format(palAllowed)}</td>
                 </tr>
               )}
-              <tr className="row-total">
-                <td>Carrying forward</td>
-                <td className="num">{USD.format(palOut)}</td>
+              <tr role="row" className="row-total">
+                <td role="cell">Carrying forward</td>
+                <td role="cell" className="num">{USD.format(palOut)}</td>
               </tr>
             </tbody>
           </table>
@@ -221,21 +221,21 @@ export function BankedLosses({
               long-term against long-term, then the remainders cross-net.
             </InfoTip>
           </div>
-          <table className="table stack" aria-label="Capital-loss carryovers by character">
-            <thead>
-              <tr>
-                <th scope="col">Carryover</th>
-                <th scope="col" className="num">
+          <table role="table" className="table stack" aria-label="Capital-loss carryovers by character">
+            <thead role="rowgroup">
+              <tr role="row">
+                <th role="columnheader" scope="col">Carryover</th>
+                <th role="columnheader" scope="col" className="num">
                   Short-term
                 </th>
-                <th scope="col" className="num">
+                <th role="columnheader" scope="col" className="num">
                   Long-term
                 </th>
               </tr>
             </thead>
-            <tbody>
-              <tr>
-                <td>
+            <tbody role="rowgroup">
+              <tr role="row">
+                <td role="cell">
                   Prior-year carryover applied against this year&apos;s gains
                   {trails && (
                     <>
@@ -244,19 +244,19 @@ export function BankedLosses({
                     </>
                   )}
                 </td>
-                <td className="num" data-label="Short-term">
+                <td role="cell" className="num" data-label="Short-term">
                   {USD.format(stApplied)}
                 </td>
-                <td className="num" data-label="Long-term">
+                <td role="cell" className="num" data-label="Long-term">
                   {USD.format(ltApplied)}
                 </td>
               </tr>
-              <tr className="row-total">
-                <td>Carrying to next year</td>
-                <td className="num" data-label="Short-term">
+              <tr role="row" className="row-total">
+                <td role="cell">Carrying to next year</td>
+                <td role="cell" className="num" data-label="Short-term">
                   {USD.format(stOut)}
                 </td>
-                <td className="num" data-label="Long-term">
+                <td role="cell" className="num" data-label="Long-term">
                   {USD.format(ltOut)}
                 </td>
               </tr>
