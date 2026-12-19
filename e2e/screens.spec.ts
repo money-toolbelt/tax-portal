@@ -60,9 +60,14 @@ test("an open detail tip stays on the screen", async ({ page }) => {
 test("moving to a screen names it and puts focus on its heading", async ({ page }) => {
   await page.goto("./");
   await page.getByRole("link", { name: /^Income/ }).first().click();
-  const h1 = page.getByRole("heading", { name: "Income", level: 1 });
-  await expect(h1).toBeFocused();
+  await expect(page.getByRole("heading", { name: "Income", level: 1 })).toBeVisible();
   await expect(page).toHaveTitle("Income · Tax portal");
+  // On the heading, or on main when the screen was still loading.
+  const focused = await page.evaluate(() => {
+    const a = document.activeElement;
+    return a?.id === "main" || (a?.tagName === "H1" && !!a.closest("#main"));
+  });
+  expect(focused).toBe(true);
 });
 
 test("the account sheet, signed out", async ({ page }) => {

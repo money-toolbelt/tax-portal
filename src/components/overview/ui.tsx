@@ -157,7 +157,7 @@ export function InfoTip({
         aria-label={label}
         aria-expanded={open}
         aria-controls={id}
-        aria-describedby={open ? id : undefined}
+        aria-describedby={open ? `${id}-text` : undefined}
         onClick={() => {
           setPinned((p) => !p);
           setDismissed(false);
@@ -173,7 +173,9 @@ export function InfoTip({
         aria-label={label}
         tabIndex={open ? 0 : undefined}
       >
-        {children}
+        {/* The description points here, not at the labelled card: a
+            referenced element's aria-label would replace its text. */}
+        <span id={`${id}-text`}>{children}</span>
       </span>
     </span>
   );
