@@ -92,9 +92,14 @@ export function engineFrom(mod: EngineExports): Engine {
 
 let loading: Promise<Engine> | null = null;
 
-/** The engine, loaded once, on first use. */
+/** The engine, loaded once, on first use. A failed load is not kept: the next call tries again. */
 export function loadEngine(): Promise<Engine> {
-  loading ??= import("./wasm").then(async ({ instantiate }) => engineFrom((await instantiate()) as EngineExports));
+  loading ??= import("./wasm")
+    .then(async ({ instantiate }) => engineFrom((await instantiate()) as EngineExports))
+    .catch((e: unknown) => {
+      loading = null;
+      throw e;
+    });
   return loading;
 }
 

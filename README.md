@@ -15,6 +15,24 @@ A tax workspace that runs in the browser, published on GitHub Pages at
 side. It runs provider CLIs and uploads their results to the same Drive
 folder.
 
+## Screens
+
+Built for a phone first, and installable (a web manifest and a service
+worker): add it to the home screen from Safari or Chrome.
+
+- **Overview**: the year's estimate, first. A refund or what is owed, the
+  total tax, what has been paid or withheld, and the next due date.
+- **Income**, **Payments**, **Gains**, **Deductions**: the drill-downs, from
+  the engine's `tax-estimate/v1` answer.
+- **Tax year**: the engine's parameters for each year, with citations.
+- **Sources**: who the figures come from, every file in the data root and
+  how fresh it is, the figure trails, the scenario and the engine.
+
+On a phone the first three sit in a bar at the bottom edge, with More for the
+rest; on a wider screen they are a list beside the page. The look follows
+the household suite's design language: cream page, white cards, forest
+green, terracotta for what needs attention, Inter.
+
 Status: being built. [docs/plan.md](docs/plan.md) is the plan: architecture,
 security model, what runs where, and the phases.
 
@@ -25,12 +43,42 @@ Vite, React and TypeScript; Node 24 or later; Rust (rustup) for the engine.
 ```sh
 make verify          # lint, typecheck, tests, and a build into target/site
 make dev             # the dev server, at http://localhost:5173/
+make e2e             # Playwright on an iPhone (WebKit) and a Pixel (Chromium)
 GOOGLE_WEB_CLIENT_ID=… make build
 ```
 
+`make e2e` builds the site with a test client ID and runs `e2e/` against
+`vite preview`: every screen of the demo household renders its figures, never
+scrolls sideways and has 44 px tap targets; the sign-in's full-page redirect
+comes back to the start address with the token in `sessionStorage`; the
+service worker keeps only the site's own files and opens the app offline.
+Google's sign-in and Drive's API are answered inside the test browser.
+`npx playwright install chromium webkit` fetches the two browsers once.
+
 `npm ci` installs exactly the lockfile, with install scripts off
 (`.npmrc`). Every page carries a strict Content-Security-Policy: only the
-site's own scripts and styles, and connections to `www.googleapis.com` alone.
+site's own scripts, styles, font, manifest and service worker, and
+connections to `www.googleapis.com` alone.
+
+### The installable app
+
+`public/manifest.webmanifest` starts the app at the site's base, which is
+also the sign-in's redirect address, so signing in from the home screen comes
+back into the app. The icons in `public/icons/` are drawn by `npm run icons`
+(`tools/icons.ts`). `tools/pwa.ts` writes `sw.js` into the build: it keeps
+the files of that build (the app shell) and answers only requests for them,
+and for the app's pages when the network is down. It leaves every other host
+alone and stores nothing at run time, so no Drive data or token reaches its
+cache.
+
+A browser keeps an installed worker until a new `sw.js` replaces it, so
+removing the worker (or reverting the change that added it) does not take
+it off phones: while offline, or when the network is slower than 4 seconds,
+they would keep opening the last build it kept. To withdraw it, build with
+`pwa({ withdraw: true })` in `vite.config.ts`. The build then writes a
+`sw.js` that deletes this app's caches (`tax-portal-shell-*`, not the rest
+of the origin's) and unregisters itself, and the page stops registering a
+worker. Keep that build deployed until the installed phones have opened it.
 The data root's discovery and reading contract is
 [docs/data-root.md](docs/data-root.md).
 
@@ -63,9 +111,18 @@ error.
 ### The demo household
 
 `demo/` is an invented data root, bundled with the site. It is what a visitor
-who has not signed in sees, labelled "Demo household (invented)". Its files
+who has not signed in sees, marked "Sample data". While the engine in
+`engine.lock` has no `estimate`, the demo shows the estimate tax-engine
+computed for it ahead of time (`src/precomputed/`); a Drive's data shows
+"not in this build yet" instead. Its files
 follow the predecessor's data contract (`estimate-scenario/v1`,
 `tax-entities/v1`), and the tests check them against it.
+
+After changing anything in `demo/`, compute
+`src/precomputed/demo-estimate-2026.json` again with tax-engine's
+`estimate`, and update the engine commit, the as-of date and the file
+digests in `demo-estimate-2026.inputs.json`. The tests fail until the
+digests match the demo files.
 
 `public/privacy.html` is served as-is at `/tax-portal/privacy.html`; the
 OAuth consent screen links to it.

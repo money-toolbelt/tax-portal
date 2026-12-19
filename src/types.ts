@@ -903,6 +903,31 @@ export interface Estimate {
   schema: string;
   tax_year: number;
   as_of: string;
+  filing_status?: string;
+  /** "married filing jointly". */
+  filing_status_label?: string;
+  scenario_path?: string;
+  /** Above-the-line adjustments (Schedule 1 Part II). */
+  adjustments?: {
+    hsa?: { deductible?: Money };
+    student_loan_interest?: { deductible?: Money };
+    ira?: { deductible?: Money } | null;
+    total?: Money;
+  };
+  /** Taxable income, and the parts taxed at ordinary and capital-gain rates. */
+  taxable_income?: { total?: Money; ordinary?: Money; preferential?: Money };
+  /** The 0.9% Additional Medicare Tax and the 3.8% net investment income tax. */
+  surtaxes?: {
+    additional_medicare?: { rate?: string; threshold?: Money; liability?: Money; withheld?: Money };
+    niit?: {
+      rate?: string;
+      threshold?: Money;
+      net_investment_income?: Money;
+      magi_over_threshold?: Money;
+      base?: Money;
+      liability?: Money;
+    };
+  };
   income?: {
     wages?: Money;
     /** Form 2441 line 26 → 1040 line 1e: dependent care benefits over what
@@ -920,6 +945,14 @@ export interface Estimate {
     schedule_e_net?: Money;
     capital?: {
       net_total?: Money;
+      short_term_gains?: Money;
+      long_term_gains?: Money;
+      short_term_net?: Money;
+      long_term_net?: Money;
+      /** The parts of the net taxed at ordinary and at capital-gain rates. */
+      ordinary_component?: Money;
+      preferential_component?: Money;
+      loss_cap?: Money;
       /** Long-term capital-gain distributions (1099-DIV box 2a, Schedule D
        *  line 13), inside the long-term net and so inside `net_total`. */
       capital_gain_distributions?: Money;
@@ -1023,7 +1056,19 @@ export interface Estimate {
   deduction?: {
     chosen?: string;
     standard?: Money;
-    itemized?: { total?: Money };
+    itemized?: {
+      medical_paid?: Money;
+      medical_floor?: Money;
+      medical_deductible?: Money;
+      salt_paid?: Money;
+      salt_cap?: Money;
+      salt_deductible?: Money;
+      mortgage_interest?: Money;
+      charitable_paid?: Money;
+      charitable_floor?: Money;
+      charitable_deductible?: Money;
+      total?: Money;
+    };
     amount?: Money;
     /** When taking the standard: would bunching two years of charitable itemize? */
     bunching?: {
@@ -1037,6 +1082,10 @@ export interface Estimate {
   tax?: {
     ordinary?: Money;
     ordinary_bands?: BracketBand[];
+    /** The tax on the part taxed at capital-gain rates, band by band. */
+    preferential?: Money;
+    preferential_bands?: BracketBand[];
+    before_credits?: Money;
     /** Null when there is no ordinary income at all. */
     marginal_ordinary_rate?: string | null;
   };
@@ -1139,6 +1188,9 @@ export interface Estimate {
     federal_withholding_ytd?: Money;
     planned_additional_withholding?: Money;
     withholding_total?: Money;
+    /** Additional Medicare Tax withheld (W-2 box 6 over the regular
+     *  Medicare rate), part of the withholding credit. */
+    additional_medicare_withheld?: Money;
     /** Federal income tax withheld from dividends and interest (1099 box 4,
      *  1040 line 25b), inside the withholding credit. */
     backup_withholding?: Money;
@@ -1171,6 +1223,18 @@ export interface Estimate {
   safe_harbor?: {
     status?: string;
     required?: Money;
+    /** What has been paid or withheld toward the floor by year end. */
+    projected_payments?: Money;
+    /** The four installments, each with what is due by it and what to pay
+     *  (`status`: waived | upcoming | met | short). */
+    schedule?: Array<{
+      due?: string;
+      cumulative_required?: Money;
+      cumulative_credited?: Money;
+      status?: string;
+      pay?: Money;
+    }>;
+    schedule_total?: Money;
     shortfall?: Money;
     binding?: { id?: string; label?: string };
     /** The verdict explained in ENGINE-owned prose parts. The UI renders the

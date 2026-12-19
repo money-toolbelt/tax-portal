@@ -1,0 +1,151 @@
+/* The estimate panels' own pieces: the "i" detail tips and the figure trails
+   inside them. Everything else comes from src/styles.css. */
+
+.card-subhead {
+  margin: 8px 0 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.subhead-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-top: 8px;
+}
+.subhead-row .card-subhead {
+  margin: 0;
+}
+
+/* The tip button: a small circle inside a full-size (44 px) tap target. */
+.infotip {
+  display: inline-flex;
+  vertical-align: middle;
+}
+.infotip-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin: -10px -8px -10px -6px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: help;
+  color: var(--muted);
+  -webkit-tap-highlight-color: transparent;
+}
+.infotip-btn span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+}
+.infotip-btn:hover span,
+.infotip-btn[aria-expanded="true"] span {
+  color: var(--ink);
+  border-color: var(--muted);
+}
+
+/* Open, the tip is a card fixed above the bottom edge (above the phone's
+   navigation), so it never runs off the side of a narrow screen. */
+.infotip-pop {
+  display: none;
+  position: fixed;
+  z-index: 40;
+  left: calc(var(--pad) + var(--safe-left));
+  right: calc(var(--pad) + var(--safe-right));
+  bottom: calc(var(--nav-h) + var(--safe-bottom) + 16px);
+  max-width: 480px;
+  max-height: 50dvh;
+  overflow-y: auto;
+  margin: 0 auto;
+  padding: 14px 16px;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-strong);
+  font-size: 0.9375rem;
+  font-weight: 400;
+  line-height: 1.5;
+  text-align: left;
+  text-transform: none;
+  letter-spacing: normal;
+  white-space: normal;
+}
+.infotip-pop-open {
+  display: block;
+}
+@media (min-width: 900px) {
+  .infotip-pop {
+    bottom: 24px;
+  }
+}
+
+.trail {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.trail-row {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+.trail-k {
+  flex: 0 0 5em;
+  color: var(--muted);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.trail-stale {
+  color: var(--attention-text);
+}
+.trail-sub {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.trail-list {
+  margin: 2px 0 0;
+  padding-left: 1.1rem;
+}
+.figure-trail {
+  display: inline-flex;
+  vertical-align: middle;
+}
+.trail-figure {
+  display: block;
+}
+.trail-figure + .trail-figure {
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+.trail-path {
+  display: block;
+  margin-bottom: 2px;
+  font-weight: 600;
+}
+.muted-text,
+.muted-cell {
+  color: var(--muted);
+}
+.figure-list li.figure-focus {
+  background: var(--tint);
+  border-radius: 8px;
+}

@@ -1,4 +1,4 @@
-.PHONY: verify engine lint typecheck test build dev
+.PHONY: verify engine lint typecheck test build dev e2e
 
 BIN := node_modules/.bin
 
@@ -26,3 +26,8 @@ build: node_modules engine
 
 dev: node_modules engine
 	$(BIN)/vite
+
+# Playwright on an iPhone and a Pixel profile, against a fresh build
+# (playwright.config.ts builds it with a test client ID).
+e2e: node_modules engine
+	$(BIN)/playwright test

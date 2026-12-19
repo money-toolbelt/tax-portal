@@ -33,7 +33,7 @@ describe("the page", () => {
   });
   test("the policy is the strict one", () => {
     expect(CSP).toBe(
-      "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src https://www.googleapis.com; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'",
+      "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src https://www.googleapis.com; style-src 'self'; img-src 'self' data:; font-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'",
     );
   });
 });

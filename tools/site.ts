@@ -9,13 +9,20 @@ import type { Plugin } from "vite";
 
 export const CLIENT_ID = /^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$/;
 
-/** The policy of the built site: only its own scripts and styles, and Google's API. */
+/**
+ * The policy of the built site: only its own scripts, styles, font and
+ * icons, and Google's API. The installable app adds two, both this site
+ * only: its manifest (manifest-src) and its service worker (worker-src).
+ */
 export const CSP = [
   "default-src 'none'",
   "script-src 'self' 'wasm-unsafe-eval'",
   "connect-src https://www.googleapis.com",
   "style-src 'self'",
   "img-src 'self' data:",
+  "font-src 'self'",
+  "manifest-src 'self'",
+  "worker-src 'self'",
   "base-uri 'none'",
   "form-action 'none'",
 ].join("; ");
@@ -28,6 +35,8 @@ const DEV_CSP = [
   "connect-src 'self' ws: https://www.googleapis.com",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data:",
+  "font-src 'self'",
+  "manifest-src 'self'",
   "base-uri 'none'",
   "form-action 'none'",
 ].join("; ");
