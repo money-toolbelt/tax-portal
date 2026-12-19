@@ -16,7 +16,7 @@ test.use({ serviceWorkers: "block" });
 
 test("the redirect comes back to the start address, signed in, on the screen it left", async ({ page, context }) => {
   const google = await fakeGoogle(context);
-  await page.goto("./#/sources");
+  await page.goto("./#/payments");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
 
   await expect(page.getByRole("button", { name: "Account: pat.example@example.com" })).toBeVisible();
@@ -31,9 +31,10 @@ test("the redirect comes back to the start address, signed in, on the screen it 
   // Back on the screen it left, with the token out of the address.
   const url = new URL(page.url());
   expect(url.pathname).toBe("/tax-portal/");
-  expect(url.hash).toBe("#/sources");
-  await expect(page.getByRole("heading", { name: "Sources", level: 1 })).toBeVisible();
-  await expect(page.getByText("Your data root in Google Drive")).toBeVisible();
+  expect(url.hash).toBe("#/payments");
+  await expect(page.getByRole("navigation", { name: "Tabs" }).getByRole("link", { name: "Payments" })).toHaveAttribute("aria-current", "page");
+  await page.goto("./#/sources");
+  await expect(page.getByRole("dialog", { name: "Sources" }).getByText("Your data root in Google Drive")).toBeVisible();
   const kept = await page.evaluate(() => sessionStorage.getItem("tax-portal.token"));
   expect(kept).toContain(TOKEN);
   expect(google.drive.length).toBeGreaterThan(0);

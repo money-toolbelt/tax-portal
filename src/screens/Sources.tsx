@@ -2,7 +2,7 @@
 // root and how fresh it is, where each input figure came from, the scenario
 // the estimate is computed from, and the engine that computed it.
 
-import { Clock, FileWarning } from "lucide-react";
+import { Alert, Clock } from "../shell/icons";
 import type { Workspace } from "../App";
 import { InputFigures, Row, SyncedNote } from "../components/overview/panels";
 import { Section } from "../components/overview/ui";
@@ -89,7 +89,7 @@ export function Sources({ workspace, engine, estimate }: { workspace: Workspace;
       {scenario && (
         <Section title={`Scenario, ${scenario.path.match(/\d{4}/)?.[0] ?? ""}`} subtitle="The inputs the estimate is computed from">
           {scenario.problems.length > 0 && (
-            <State icon={<FileWarning size={22} />} tone="attention" title={`${scenario.path} does not match its schema`}>
+            <State icon={<Alert size={22} />} tone="attention" title={`${scenario.path} does not match its schema`}>
               <ul className="note-list">
                 {scenario.problems.map((p) => (
                   <li key={p}>{p}</li>
@@ -146,7 +146,7 @@ function FileRow({ path, meta, read }: { path: string; meta: FileMeta; read: boo
               <>
                 <br />
                 <span className="stale">
-                  <Clock size={14} aria-hidden="true" /> Over {STALE_DAYS} days old
+                  <Clock size={14} /> Over {STALE_DAYS} days old
                 </span>
               </>
             )}

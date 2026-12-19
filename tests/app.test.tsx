@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { App } from "../src/App";
 import type { Auth, AuthState } from "../src/auth/start";
@@ -149,8 +149,9 @@ describe("the demo household's screens", () => {
     expect((await screen.findByTestId("headline")).textContent).toBe("Refund of about $3,340");
     expect(screen.getByTestId("total-tax").textContent).toBe("$20,660");
     expect(screen.getByTestId("paid").textContent).toBe("$24,000");
-    expect(screen.getByText("Jan 15, 2027")).toBeTruthy();
+    expect(screen.getByTestId("next-due").textContent).toMatch(/^Jan 15Nothing to pay4 of 4$/);
     expect(screen.getByText(/computed ahead of time/)).toBeTruthy();
+    expect(screen.getByRole("figure", { name: "Paid against required, by due date" })).toBeTruthy();
   });
 
   test.each([
@@ -169,8 +170,9 @@ describe("the demo household's screens", () => {
   test("the tax year shows cited values with their confidence", async () => {
     location.hash = "#/year";
     render(<App auth={auth({ kind: "signed-out", words: "" })} />);
-    expect(await screen.findByRole("heading", { level: 1, name: /^Tax year \d{4}$/ })).toBeTruthy();
-    expect(screen.getByText("Standard deduction")).toBeTruthy();
+    const sheet = await screen.findByRole("dialog", { name: "Tax year" });
+    expect(await within(sheet).findByRole("heading", { level: 1, name: /^Tax year \d{4}$/ })).toBeTruthy();
+    expect(within(sheet).getByText("Standard deduction")).toBeTruthy();
     expect(screen.getAllByText("confirmed").length).toBeGreaterThan(5);
     expect(screen.getAllByText(/Rev\. Proc\./).length).toBeGreaterThan(0);
   });
@@ -181,12 +183,23 @@ describe("the demo household's screens", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Sources" })).toBeTruthy();
   });
 
-  test("the More sheet opens the screens the bottom bar has no room for", async () => {
+  test("the More tab lists the screens the tab bar has no room for, and they open as a sheet over it", async () => {
     render(<App auth={auth({ kind: "signed-out", words: "" })} />);
     await screen.findByTestId("headline");
-    fireEvent.click(screen.getByRole("button", { name: "More" }));
-    const more = screen.getByRole("dialog", { name: "More" });
-    for (const name of ["Gains", "Deductions", "Tax year", "Sources"]) expect(within(more).getByRole("link", { name })).toBeTruthy();
+    const tabs = screen.getByRole("navigation", { name: "Tabs" });
+    expect(within(tabs).getAllByRole("link").map((a) => a.textContent)).toEqual(["Overview", "Income", "Payments", "More"]);
+    go("#/more");
+    const more = await screen.findByRole("heading", { level: 1, name: "More" });
+    const list = more.closest("main")!;
+    for (const name of ["Gains", "Deductions", "Tax year", "Sources"])
+      expect(within(list).getByRole("link", { name: new RegExp(`^${name}`) })).toBeTruthy();
+    go("#/gains");
+    const sheet = await screen.findByRole("dialog", { name: "Gains" });
+    expect(within(sheet).getByRole("heading", { level: 1, name: "Gains" })).toBeTruthy();
+    // The tab stays under the sheet, and closing it goes back to that tab.
+    expect(within(tabs).getByRole("link", { name: "More" }).getAttribute("aria-current")).toBe("page");
+    fireEvent.click(within(sheet).getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(location.hash).toBe("#/more"));
   });
 
   test("the sources screen works without the engine", async () => {

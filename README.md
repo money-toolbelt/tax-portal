@@ -28,10 +28,13 @@ worker): add it to the home screen from Safari or Chrome.
 - **Sources**: who the figures come from, every file in the data root and
   how fresh it is, the figure trails, the scenario and the engine.
 
-On a phone the first three sit in a bar at the bottom edge, with More for the
-rest; on a wider screen they are a list beside the page. The look follows
-the household suite's design language: cream page, white cards, forest
-green, terracotta for what needs attention, Inter.
+On a phone, Overview, Income, Payments and More are tabs at the bottom edge;
+the other screens slide up as sheets over the tab they were opened from, and
+pulling the page down reads Drive again. On a wider screen the screens are a
+list beside the page and the sheets open from the right. The look is the
+toolbelt's own: Geist with tabular figures, white (or near-black in dark mode)
+surfaces with hairline borders, one indigo accent, and green and red only for
+what a figure means. The charts are hand-drawn SVG, with no chart library.
 
 Status: being built. [docs/plan.md](docs/plan.md) is the plan: architecture,
 security model, what runs where, and the phases.

@@ -1,10 +1,10 @@
 // The bar across the top (the app's name, and sign-in or the account), the
-// sample-data banner over the demo household, and the account sheet.
+// sample-data note over the demo household, and the account sheet.
 
-import { LogIn, LogOut, UserRound } from "lucide-react";
 import type { Source } from "../App";
 import type { AuthState } from "../auth/start";
 import type { Engine } from "../engine/engine";
+import { Person, Refresh, SignIn, SignOut } from "./icons";
 import { Logo } from "./Logo";
 import { Sheet } from "./Sheet";
 
@@ -23,28 +23,25 @@ export function AppBar({
   return (
     <header className="bar">
       <div className="bar-inner">
-        <a className="brand" href="#/" aria-label="Money toolbelt Tax, overview">
+        <a className="brand" href="#/" aria-label="Tax, overview">
           <Logo className="brand-logo" />
-          <span className="brand-name">
-            <small>Money toolbelt</small>
-            <strong>Tax</strong>
-          </span>
+          <span className="brand-name">Tax</span>
         </a>
+        <span className="bar-space" />
         {signedIn ? (
           <button type="button" className="avatar" aria-label={`Account: ${account ?? "signed in"}`} onClick={onAccount}>
             {(account ?? "?").charAt(0).toUpperCase()}
           </button>
         ) : state.kind === "off" || state.kind === "leaving" ? (
-          <button type="button" className="btn btn-ghost" aria-label="Account and privacy" onClick={onAccount}>
-            <UserRound size={22} aria-hidden="true" />
+          <button type="button" className="icon-btn" aria-label="Account and privacy" onClick={onAccount}>
+            <Person size={22} />
           </button>
         ) : (
           <>
-            <button type="button" className="btn btn-ghost" aria-label="Account and privacy" onClick={onAccount}>
-              <UserRound size={22} aria-hidden="true" />
+            <button type="button" className="icon-btn" aria-label="Account and privacy" onClick={onAccount}>
+              <Person size={22} />
             </button>
-            <button type="button" className="btn btn-primary" onClick={onSignIn}>
-              <LogIn size={18} aria-hidden="true" />
+            <button type="button" className="btn btn-primary btn-pill" onClick={onSignIn}>
               Sign in
             </button>
           </>
@@ -58,10 +55,13 @@ export function AppBar({
 export function SampleBanner({ signedIn, onMine }: { signedIn: boolean; onMine: () => void }) {
   return (
     <div className="sample" role="note">
-      <span className="pill pill-sample">Sample data</span>
-      <p>{signedIn ? "An invented household." : "An invented household. Sign in to see your own."}</p>
+      <span className="sample-dot" aria-hidden="true" />
+      <p>
+        <strong>Sample data</strong>
+        {" · an invented household"}
+      </p>
       {signedIn && (
-        <button type="button" className="btn" onClick={onMine}>
+        <button type="button" className="btn btn-small" onClick={onMine}>
           Show my data
         </button>
       )}
@@ -78,6 +78,7 @@ export function AccountSheet({
   setSource,
   onSignIn,
   onSignOut,
+  onReread,
   engine,
 }: {
   open: boolean;
@@ -88,6 +89,8 @@ export function AccountSheet({
   setSource: (s: Source) => void;
   onSignIn: (otherAccount: boolean) => void;
   onSignOut: () => void;
+  /** Read the data root again (what pull-to-refresh does). */
+  onReread: () => void;
   engine: Engine | null;
 }) {
   const signedIn = state.kind === "signed-in";
@@ -99,19 +102,25 @@ export function AccountSheet({
             Signed in as <strong>{account ?? "your Google account"}</strong>. This page sees only the files Tax portal
             and its collector made in your Drive.
           </p>
-          <div className="chips" role="group" aria-label="Whose data">
-            <button type="button" className="chip" aria-pressed={source === "drive"} onClick={() => setSource("drive")}>
+          <div className="segmented" role="group" aria-label="Whose data">
+            <button type="button" className="segment" aria-pressed={source === "drive"} onClick={() => setSource("drive")}>
               My data
             </button>
-            <button type="button" className="chip" aria-pressed={source === "demo"} onClick={() => setSource("demo")}>
+            <button type="button" className="segment" aria-pressed={source === "demo"} onClick={() => setSource("demo")}>
               Demo household
             </button>
           </div>
+          {source === "drive" && (
+            <button type="button" className="btn" onClick={onReread}>
+              <Refresh size={18} />
+              Read my Drive again
+            </button>
+          )}
           <button type="button" className="btn" onClick={() => onSignIn(true)}>
             Use another Google account
           </button>
           <button type="button" className="btn" onClick={onSignOut}>
-            <LogOut size={18} aria-hidden="true" />
+            <SignOut size={18} />
             Sign out
           </button>
         </>
@@ -125,7 +134,7 @@ export function AccountSheet({
             computes everything in this page. There is no server.
           </p>
           <button type="button" className="btn btn-primary" onClick={() => onSignIn(false)}>
-            <LogIn size={18} aria-hidden="true" />
+            <SignIn size={18} />
             Sign in with Google
           </button>
         </>

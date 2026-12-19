@@ -1,8 +1,8 @@
-// The page: the app bar, the navigation, and the screen the address names.
-// Whose data it shows is either the demo household (invented, bundled with
-// the site) or the signed-in person's own data root in Google Drive.
+// The page: the app bar, the tab under the address (with a drill-down sheet
+// over it when the address names one), and the navigation. Whose data it
+// shows is either the demo household (invented, bundled with the site) or the
+// signed-in person's own data root in Google Drive.
 
-import { CloudOff, FolderSearch, KeyRound, LogIn, RotateCw, TriangleAlert } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Auth, AuthState } from "./auth/start";
 import { Skeleton, State } from "./components/ui";
@@ -12,16 +12,20 @@ import type { FileMeta } from "./drive/root";
 import { useDataRoot } from "./drive/useDataRoot";
 import { useEngine, type EngineState } from "./engine/useEngine";
 import { computeEstimate, type EstimateState } from "./estimate/compute";
-import { SCREENS, useScreen, type Screen } from "./routes";
+import { href, isTab, nameOf, useScreen, type Screen } from "./routes";
 import { Deductions } from "./screens/Deductions";
 import { Gains } from "./screens/Gains";
 import { Income } from "./screens/Income";
+import { More } from "./screens/More";
 import { Overview } from "./screens/Overview";
 import { Payments } from "./screens/Payments";
 import { Sources } from "./screens/Sources";
 import { TaxYear } from "./screens/TaxYear";
 import { AccountSheet, AppBar, SampleBanner } from "./shell/AppBar";
-import { BottomNav, SideNav } from "./shell/Nav";
+import { Alert, Key, Offline, Refresh, Search, SignIn } from "./shell/icons";
+import { SideNav, TabBar } from "./shell/Nav";
+import { Sheet } from "./shell/Sheet";
+import { PULL_PX, usePullToRefresh } from "./shell/usePullToRefresh";
 
 export type Source = "demo" | "drive";
 
@@ -38,7 +42,7 @@ export function App({ auth }: { auth: Auth }) {
   const [account, setAccount] = useState<string | null>(() => auth.account());
   const [sheet, setSheet] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const [screen] = useScreen();
+  const { screen, base } = useScreen();
   const engine = useEngine();
 
   const remember = useCallback(
@@ -61,19 +65,23 @@ export function App({ auth }: { auth: Auth }) {
     refocus.current = true;
   };
 
-  // A new screen starts at its top, names itself in the title, and (after
-  // the first load) takes focus at its heading.
+  // A new screen names itself in the title; a new tab starts at its top; and
+  // (after the first load) focus goes to the new screen's heading, in the
+  // sheet when a drill-down opened.
   const shown = useRef(screen);
   useEffect(() => {
-    document.title = screen === "overview" ? "Tax portal" : `${SCREENS.find((s) => s.id === screen)?.name} · Tax portal`;
-    if (typeof scrollTo === "function") scrollTo({ top: 0 });
+    document.title = screen === "overview" ? "Tax portal" : `${nameOf(screen)} · Tax portal`;
+    if (isTab(screen) && typeof scrollTo === "function") scrollTo({ top: 0 });
     if (shown.current !== screen) refocus.current = true;
     shown.current = screen;
   }, [screen]);
   useEffect(() => {
     if (!refocus.current) return;
     refocus.current = false;
-    const target = document.querySelector<HTMLElement>("#main h1") ?? document.getElementById("main");
+    const target =
+      document.querySelector<HTMLElement>("dialog[open] h1") ??
+      document.querySelector<HTMLElement>("#main h1") ??
+      document.getElementById("main");
     if (!target) return;
     if (!target.hasAttribute("tabindex")) target.tabIndex = -1;
     target.focus({ preventScroll: true });
@@ -90,9 +98,15 @@ export function App({ auth }: { auth: Auth }) {
     [workspace, engine],
   );
 
+  const reread = useCallback(() => setAttempt((n) => n + 1), []);
+  const pull = usePullToRefresh(
+    source === "drive" && state.kind === "signed-in" && drive.kind !== "loading" && drive.kind !== "idle",
+    reread,
+  );
+
   const signInButton = (label: string, otherAccount = false) => (
     <button type="button" className="btn btn-primary" onClick={() => signIn(otherAccount)}>
-      <LogIn size={18} aria-hidden="true" />
+      <SignIn size={18} />
       {label}
     </button>
   );
@@ -105,20 +119,20 @@ export function App({ auth }: { auth: Auth }) {
   // What stands between the screen and the person's own data, when it is theirs.
   const blocked = ((): ReactNode => {
     if (state.kind === "leaving") {
-      return <State icon={<LogIn size={22} />} title="Signing in with Google…" />;
+      return <State icon={<SignIn size={22} />} title="Signing in with Google…" />;
     }
     if (source === "demo") return null;
     switch (state.kind) {
       case "off":
         return (
-          <State icon={<KeyRound size={22} />} title="Sign-in is not set up" action={showDemo}>
+          <State icon={<Key size={22} />} title="Sign-in is not set up" action={showDemo}>
             <p>This copy of the site was built without its Google client ID, so it cannot read a Drive.</p>
           </State>
         );
       case "ended":
         return (
           <State
-            icon={<KeyRound size={22} />}
+            icon={<Key size={22} />}
             tone="attention"
             title="Your sign-in has ended"
             action={
@@ -133,7 +147,7 @@ export function App({ auth }: { auth: Auth }) {
         );
       case "signed-out":
         return (
-          <State icon={<LogIn size={22} />} title="Sign in to see your own data" action={signInButton("Sign in with Google")}>
+          <State icon={<SignIn size={22} />} title="Sign in to see your own data" action={signInButton("Sign in with Google")}>
             <p>
               Signing in lets this page see only the files Tax portal and its collector made in your Drive, for an hour
               at a time.
@@ -148,7 +162,7 @@ export function App({ auth }: { auth: Auth }) {
       case "none":
         return (
           <State
-            icon={<FolderSearch size={22} />}
+            icon={<Search size={22} />}
             title="No data yet"
             action={
               <>
@@ -166,12 +180,12 @@ export function App({ auth }: { auth: Auth }) {
       case "error":
         return (
           <State
-            icon={<CloudOff size={22} />}
+            icon={<Offline size={22} />}
             tone="error"
             title="Your Drive could not be read"
             action={
-              <button type="button" className="btn btn-primary" onClick={() => setAttempt((n) => n + 1)}>
-                <RotateCw size={18} aria-hidden="true" />
+              <button type="button" className="btn btn-primary" onClick={reread}>
+                <Refresh size={18} />
                 Try again
               </button>
             }
@@ -184,11 +198,29 @@ export function App({ auth }: { auth: Auth }) {
     }
   })();
 
+  const view = (sc: Screen) => (
+    <ViewBoundary key={sc}>
+      <ScreenView
+        screen={sc}
+        engine={engine}
+        workspace={workspace}
+        estimate={estimate}
+        onAccount={() => setSheet(true)}
+      />
+    </ViewBoundary>
+  );
+  const drill = !isTab(screen) && !blocked ? screen : null;
+
   return (
     <div className="app">
       <AppBar state={state} account={account} onSignIn={() => signIn()} onAccount={() => setSheet(true)} />
+      {pull > 0 && (
+        <div className={`ptr${pull >= PULL_PX ? " ptr-ready" : ""}`} style={{ height: pull }} aria-hidden="true">
+          <Refresh size={20} style={{ transform: `rotate(${(pull / PULL_PX) * 270}deg)` }} />
+        </div>
+      )}
       <div className="layout">
-        <SideNav screen={screen} />
+        <SideNav screen={screen} base={base} />
         <main className="main" id="main" tabIndex={-1}>
           {state.kind === "signed-out" && state.words && (
             <p className="callout callout-attention" role="alert">
@@ -198,15 +230,16 @@ export function App({ auth }: { auth: Auth }) {
           {source === "demo" && state.kind !== "leaving" && (
             <SampleBanner signedIn={state.kind === "signed-in"} onMine={() => setSource("drive")} />
           )}
-          {blocked ?? (
-            <ViewBoundary key={screen}>
-              <ScreenView screen={screen} engine={engine} workspace={workspace} estimate={estimate} />
-            </ViewBoundary>
-          )}
+          <div className="screen" key={base}>
+            {blocked ?? view(base)}
+          </div>
           <Footer />
         </main>
       </div>
-      <BottomNav screen={screen} />
+      <TabBar base={base} />
+      <Sheet open={drill !== null} title={drill ? nameOf(drill) : ""} heading={false} wide onClose={() => (location.hash = href(base))}>
+        {drill && view(drill)}
+      </Sheet>
       <AccountSheet
         open={sheet}
         onClose={() => setSheet(false)}
@@ -219,6 +252,10 @@ export function App({ auth }: { auth: Auth }) {
         }}
         onSignIn={(other) => signIn(other)}
         onSignOut={signOut}
+        onReread={() => {
+          reread();
+          setSheet(false);
+        }}
         engine={engine.kind === "ready" ? engine.engine : null}
       />
     </div>
@@ -230,12 +267,15 @@ function ScreenView({
   engine,
   workspace,
   estimate,
+  onAccount,
 }: {
   screen: Screen;
   engine: EngineState;
   workspace: Workspace | null;
   estimate: EstimateState | null;
+  onAccount: () => void;
 }) {
+  if (screen === "more") return <More onAccount={onAccount} />;
   // The sources need no engine: what is in the data root shows whatever the engine does.
   if (screen === "sources" && workspace) {
     return <Sources workspace={workspace} engine={engine.kind === "ready" ? engine.engine : null} estimate={estimate} />;
@@ -243,12 +283,12 @@ function ScreenView({
   if (engine.kind === "error") {
     return (
       <State
-        icon={<TriangleAlert size={22} />}
+        icon={<Alert size={22} />}
         tone="error"
         title="The engine did not load"
         action={
           <button type="button" className="btn btn-primary" onClick={() => location.reload()}>
-            <RotateCw size={18} aria-hidden="true" />
+            <Refresh size={18} />
             Reload
           </button>
         }
