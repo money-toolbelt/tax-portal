@@ -128,6 +128,19 @@ describe("signed in", () => {
     expect(screen.getByRole("button", { name: "Sign in again" })).toBeTruthy();
   });
 
+  test("reading Drive again keeps the figures on screen, and keeps them when the read fails", async () => {
+    vi.stubGlobal("fetch", fakeDrive().fetch);
+    render(<App auth={auth(signedIn())} />);
+    await screen.findByText("The 2026 estimate is not in this build yet");
+    vi.stubGlobal("fetch", fakeDrive({ status: [{ match: "/drive/v3/files", code: 403 }] }).fetch);
+    fireEvent.click(screen.getByRole("button", { name: /^Account/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Read my Drive again" }));
+    expect(screen.getByText("Reading your Drive again…").getAttribute("role")).toBe("status");
+    expect(screen.getByText("The 2026 estimate is not in this build yet")).toBeTruthy();
+    expect((await screen.findByRole("alert")).textContent).toMatch(/could not be read again.*from the last read/);
+    expect(screen.getByText("The 2026 estimate is not in this build yet")).toBeTruthy();
+  });
+
   test("going to the demo and back does not read Drive again", async () => {
     const d = fakeDrive();
     vi.stubGlobal("fetch", d.fetch);

@@ -1,14 +1,15 @@
 // The charts: hand-drawn SVG, no library, so nothing to load and nothing the
 // page's policy has to allow. Every point a person can ask about is a button
 // at least 44 px wide over the drawing: tapping, hovering or focusing it
-// shows its tooltip, and its accessible name says the same in words.
+// shows its tooltip, Escape hides it, and the button's accessible name says
+// the same figures in words (so the tooltip itself is not announced again).
 
-import { useEffect, useId, useRef, useState, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 
 const USD = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 const usd = (n: number) => USD.format(n);
 
-/** Which point's tooltip shows: tap to pin, hover and focus to peek. */
+/** Which point's tooltip shows: tap to pin, hover and focus to peek, Escape to hide. */
 function useTip(initial: number | null = null) {
   const [pinned, setPinned] = useState<number | null>(initial);
   const [peek, setPeek] = useState<number | null>(null);
@@ -19,6 +20,13 @@ function useTip(initial: number | null = null) {
     onPointerLeave: () => setPeek(null),
     onFocus: () => setPeek(i),
     onBlur: () => setPeek(null),
+    onKeyDown: (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || shown === null) return;
+      // This Escape is the tooltip's: a sheet around the chart stays open.
+      e.preventDefault();
+      setPeek(null);
+      setPinned(null);
+    },
     "aria-pressed": pinned === i,
   });
   return { shown, handlers };
@@ -44,11 +52,11 @@ function useWidth(fallback = 340) {
   return [ref, width] as const;
 }
 
-function Tip({ x, children, id }: { x: number; children: ReactNode; id?: string }) {
+function Tip({ x, children }: { x: number; children: ReactNode }) {
   // x is a fraction of the width; the tip stays inside the chart's edges.
   const side = x < 0.3 ? "left" : x > 0.7 ? "right" : "center";
   return (
-    <div className={`chart-tip chart-tip-${side}`} style={{ left: `${x * 100}%` }} role="status" id={id}>
+    <div className={`chart-tip chart-tip-${side}`} style={{ left: `${x * 100}%` }} aria-hidden="true">
       {children}
     </div>
   );
@@ -94,7 +102,6 @@ export interface CumulativePoint {
 /** What has been paid against what the safe harbor needs, by each due date. */
 export function CumulativeChart({ points, title }: { points: CumulativePoint[]; title: string }) {
   const { shown, handlers } = useTip(null);
-  const tipId = useId();
   const [ref, W] = useWidth();
   if (points.length === 0) return null;
   const H = 160;
@@ -134,13 +141,12 @@ export function CumulativeChart({ points, title }: { points: CumulativePoint[]; 
             className="chart-hit"
             style={{ left: `${(px(i) / W) * 100}%` }}
             aria-label={`${p.date}: paid ${usd(p.credited)}, required ${usd(p.required)}`}
-            aria-describedby={shown === i ? tipId : undefined}
             {...handlers(i)}
           />
         ))}
       </div>
       {shown !== null && points[shown] && (
-        <Tip x={px(shown) / W} id={tipId}>
+        <Tip x={px(shown) / W}>
           <b>{points[shown].date}</b>
           <span>
             Paid <b>{usd(points[shown].credited)}</b>
@@ -163,24 +169,32 @@ export function CumulativeChart({ points, title }: { points: CumulativePoint[]; 
 export interface Band {
   rate: string;
   from: number;
-  to: number;
+  /** Null for the open-ended top bracket. */
+  to: number | null;
 }
 
 /**
  * The ordinary brackets the income reaches, with a marker where taxable
  * income sits. Its tooltip (open to begin with) says the bracket and the
- * room left in it.
+ * room left in it; the open-ended top bracket has no room to speak of, so
+ * it says only that it is the top one.
  */
 export function BracketChart({ bands, at, title }: { bands: Band[]; at: number; title: string }) {
   const { shown, handlers } = useTip(0);
-  const tipId = useId();
   const [ref, W] = useWidth();
   if (bands.length === 0) return null;
-  const end = bands[bands.length - 1]!.to || Math.max(at, 1);
+  const top = bands[bands.length - 1]!;
+  // An open-ended top bracket is drawn a little past the marker (or past
+  // its own start, whichever is further), so it has some width to show.
+  const end = top.to ?? Math.max(at * 1.15, top.from * 1.25, 1);
   const x = (v: number) => 4 + (Math.min(v, end) / end) * (W - 8);
-  const current = bands.find((b) => at >= b.from && at <= b.to) ?? bands[bands.length - 1]!;
-  const room = Math.max(0, current.to - at);
-  const words = `${usd(at)} of ordinary income, in the ${current.rate} bracket, with ${usd(room)} left in it`;
+  const toOf = (b: Band) => b.to ?? end;
+  const current = bands.find((b) => at >= b.from && (b.to === null || at <= b.to)) ?? top;
+  const room = current.to === null ? null : Math.max(0, current.to - at);
+  const words =
+    room === null
+      ? `${usd(at)} of ordinary income, in the ${current.rate} bracket, the top one`
+      : `${usd(at)} of ordinary income, in the ${current.rate} bracket, with ${usd(room)} left in it`;
   return (
     <figure className="chart" aria-label={title} ref={ref}>
       <div className="chart-space" />
@@ -190,13 +204,13 @@ export function BracketChart({ bands, at, title }: { bands: Band[]; at: number; 
             <rect
               x={x(b.from) + 1}
               y="14"
-              width={Math.max(2, x(b.to) - x(b.from) - 2)}
+              width={Math.max(2, x(toOf(b)) - x(b.from) - 2)}
               height="22"
               rx="5"
               className="chart-band"
               style={{ opacity: 0.22 + (0.6 * (i + 1)) / bands.length }}
             />
-            <text x={(x(b.from) + x(b.to)) / 2} y="52" textAnchor="middle" className="chart-axis">
+            <text x={(x(b.from) + x(toOf(b))) / 2} y="52" textAnchor="middle" className="chart-axis">
               {b.rate}
             </text>
           </g>
@@ -206,23 +220,22 @@ export function BracketChart({ bands, at, title }: { bands: Band[]; at: number; 
       </svg>
       <div className="chart-scale">
         <span>{usd(0)}</span>
-        <span>{usd(end)}</span>
+        {top.to !== null && <span>{usd(end)}</span>}
       </div>
       <div className="chart-hits">
         <button
           type="button"
           className="chart-hit chart-hit-wide"
           aria-label={words}
-          aria-describedby={shown === 0 ? tipId : undefined}
           {...handlers(0)}
         />
       </div>
       {shown === 0 && (
-        <Tip x={x(at) / W} id={tipId}>
+        <Tip x={x(at) / W}>
           <span>
             <b>{usd(at)}</b> in the {current.rate} bracket
           </span>
-          <span>{usd(room)} left before the next</span>
+          <span>{room === null ? "The top bracket" : `${usd(room)} left before the next`}</span>
         </Tip>
       )}
     </figure>

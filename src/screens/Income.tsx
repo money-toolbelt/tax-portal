@@ -54,7 +54,7 @@ function IncomeHero({ est }: { est: Estimate }) {
 function WhereItSits({ est }: { est: Estimate }) {
   const at = num(est.taxable_income?.ordinary);
   const bands = (est.tax?.ordinary_bands ?? []).flatMap((b) =>
-    b.rate && b.from ? [{ rate: b.rate, from: num(b.from) ?? 0, to: num(b.up_to) ?? Math.max(num(b.from) ?? 0, at ?? 0) }] : [],
+    b.rate && b.from ? [{ rate: b.rate, from: num(b.from) ?? 0, to: b.up_to ? num(b.up_to) : null }] : [],
   );
   if (at === null || bands.length === 0) return null;
   return (

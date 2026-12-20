@@ -33,6 +33,15 @@ export function screenIn(hash: string): Screen {
 
 export const href = (s: Screen) => (s === "overview" ? "#/" : `#/${s}`);
 
+// How many drill-down entries this tab's history holds above the tab, kept
+// in each entry's history state: 1 for a drill-down opened from the tab, 2
+// for one opened from that drill-down (the side list on a wide screen). 0
+// marks a chain that began at an address opened directly, with no tab entry
+// under it. Closing goes back that many entries (or, for 0, replaces the
+// entry with the tab's), so Back afterwards does not reopen the sheet.
+type DrillState = { drillDepth?: number } | null;
+const depthOf = (): number | undefined => (history.state as DrillState)?.drillDepth;
+
 /**
  * The screen the address names, and the tab under it: for a tab, itself; for
  * a drill-down, the tab it was opened from (the overview when the address
@@ -45,8 +54,18 @@ export function useScreen(): { screen: Screen; base: Tab } {
     return isTab(s) ? s : "overview";
   });
   useEffect(() => {
+    let last = screenIn(location.hash);
+    if (!isTab(last) && depthOf() === undefined) history.replaceState({ drillDepth: 0 }, "");
+    let lastDepth = depthOf();
     const on = () => {
       const s = screenIn(location.hash);
+      // A new entry has no state yet; one gone back or forward to keeps its own.
+      if (!isTab(s) && depthOf() === undefined) {
+        const drillDepth = isTab(last) ? 1 : lastDepth ? lastDepth + 1 : 0;
+        history.replaceState({ drillDepth }, "");
+      }
+      lastDepth = depthOf();
+      last = s;
       setScreen(s);
       if (isTab(s)) setBase(s);
     };
@@ -56,8 +75,13 @@ export function useScreen(): { screen: Screen; base: Tab } {
   return { screen, base };
 }
 
-/** Back to the tab under a drill-down, as the back gesture would. */
+/**
+ * Close the drill-down over `base`: back through the entries that opened it,
+ * or, when its address was opened directly, replace it with the tab's.
+ */
 export const useCloseDrillDown = (base: Tab) =>
   useCallback(() => {
-    location.hash = href(base);
+    const depth = depthOf() ?? 0;
+    if (depth > 0) history.go(-depth);
+    else location.replace(href(base));
   }, [base]);

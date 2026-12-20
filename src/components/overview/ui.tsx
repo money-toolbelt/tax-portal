@@ -112,6 +112,8 @@ export function InfoTip({
     if (!open) return;
     const onEscape = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
+        // This Escape is the tip's: the sheet around it stays open.
+        e.preventDefault();
         // Focus inside the card goes back to its button before the card
         // hides, so it never falls to the page.
         if (popRef.current?.contains(document.activeElement)) btnRef.current?.focus();

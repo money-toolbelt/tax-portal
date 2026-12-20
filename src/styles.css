@@ -28,7 +28,8 @@
   --sunken: #f4f4f5;
   --ink: #0a0a0a;
   --ink-soft: #262626;
-  --muted: #737373;
+  --muted: #666666;
+  /* Decoration only (gridlines, the sheet's handle): never text. */
   --faint: #a3a3a3;
   --line: #ececec;
   --line-strong: #dedede;
@@ -37,7 +38,7 @@
   --accent-soft: #eeeefc;
   --pos: #15803d;
   --pos-soft: #e9f7ee;
-  --neg: #dc2626;
+  --neg: #c81e1e;
   --neg-soft: #fdecec;
   --warn: #b45309;
   --warn-soft: #fdf3e6;
@@ -439,7 +440,7 @@ h1:focus,
   justify-content: center;
   gap: 2px;
   min-height: 52px;
-  color: var(--faint);
+  color: var(--muted);
   font-size: 0.6875rem;
   font-weight: 500;
   text-decoration: none;
@@ -455,16 +456,49 @@ h1:focus,
   transform: scale(0.92);
 }
 
-/* Pull to refresh: the indicator grows from under the top bar. */
+/* Pull to refresh: a disc that follows the finger down from under the top
+   bar, moved by transform so nothing under it reflows. */
 .ptr {
+  position: fixed;
+  z-index: 15;
+  top: calc(var(--bar-h) + var(--safe-top) - 36px);
+  left: 50%;
   display: grid;
-  place-items: end center;
-  padding-bottom: 8px;
-  overflow: hidden;
-  color: var(--faint);
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-strong);
+  color: var(--muted);
+  pointer-events: none;
 }
 .ptr-ready {
   color: var(--accent);
+}
+.refreshing {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+.spin {
+  animation: spin 0.9s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.callout-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.callout-row p {
+  flex: 1;
 }
 
 .foot {
@@ -572,7 +606,7 @@ h1:focus,
   font-size: 0.875rem;
 }
 .footnote {
-  color: var(--faint);
+  color: var(--muted);
   font-size: 0.75rem;
 }
 .track-legend dd.track-over-note {
@@ -863,7 +897,7 @@ h1:focus,
 }
 .chart-line-2 {
   fill: none;
-  stroke: var(--faint);
+  stroke: var(--muted);
   stroke-width: 1.6;
   stroke-dasharray: 4 4;
 }
@@ -899,7 +933,7 @@ h1:focus,
   display: flex;
   justify-content: space-between;
   font-size: 0.6875rem;
-  color: var(--faint);
+  color: var(--muted);
 }
 /* The tap targets over a chart: full height, 44 px wide or more. */
 .chart-hits {
@@ -978,7 +1012,7 @@ h1:focus,
   border-top: 2px solid var(--accent);
 }
 .key-dash {
-  border-top: 2px dashed var(--faint);
+  border-top: 2px dashed var(--muted);
 }
 
 .barlist ul {
@@ -1474,7 +1508,8 @@ h1:focus,
   .sheet::backdrop,
   .sheet-leaving,
   .chart-tip,
-  .skeleton-line {
+  .skeleton-line,
+  .spin {
     animation: none;
   }
   .fold > summary::after,
@@ -1554,10 +1589,12 @@ h1:focus,
     margin: 20px 10px 6px;
     font-size: 0.75rem;
     font-weight: 500;
-    color: var(--faint);
+    color: var(--muted);
   }
-  /* A drill-down is a panel from the right edge. */
+  /* A drill-down is a panel from the right edge, modeless, above the bar. */
   .sheet-wide {
+    position: fixed;
+    z-index: 30;
     inset: 0 0 0 auto;
     margin: 0;
     width: min(560px, 100vw);

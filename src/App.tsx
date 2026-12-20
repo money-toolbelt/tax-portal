@@ -12,7 +12,7 @@ import type { FileMeta } from "./drive/root";
 import { useDataRoot } from "./drive/useDataRoot";
 import { useEngine, type EngineState } from "./engine/useEngine";
 import { computeEstimate, type EstimateState } from "./estimate/compute";
-import { href, isTab, nameOf, useScreen, type Screen } from "./routes";
+import { isTab, nameOf, useCloseDrillDown, useScreen, type Screen } from "./routes";
 import { Deductions } from "./screens/Deductions";
 import { Gains } from "./screens/Gains";
 import { Income } from "./screens/Income";
@@ -25,7 +25,7 @@ import { AccountSheet, AppBar, SampleBanner } from "./shell/AppBar";
 import { Alert, Key, Offline, Refresh, Search, SignIn } from "./shell/icons";
 import { SideNav, TabBar } from "./shell/Nav";
 import { Sheet } from "./shell/Sheet";
-import { PULL_PX, usePullToRefresh } from "./shell/usePullToRefresh";
+import { PullToRefresh } from "./shell/PullToRefresh";
 
 export type Source = "demo" | "drive";
 
@@ -43,6 +43,7 @@ export function App({ auth }: { auth: Auth }) {
   const [sheet, setSheet] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const { screen, base } = useScreen();
+  const closeDrill = useCloseDrillDown(base);
   const engine = useEngine();
 
   const remember = useCallback(
@@ -58,6 +59,7 @@ export function App({ auth }: { auth: Auth }) {
   // a change of screen, and after signing out (whose button goes away with
   // its sheet), so keyboard and screen-reader users keep their place.
   const refocus = useRef(false);
+  const [, setFocusTick] = useState(0);
   const signOut = () => {
     setState(auth.signOut());
     setSource("demo");
@@ -67,14 +69,26 @@ export function App({ auth }: { auth: Auth }) {
 
   // A new screen names itself in the title; a new tab starts at its top; and
   // (after the first load) focus goes to the new screen's heading, in the
-  // sheet when a drill-down opened.
+  // sheet when a drill-down opened. Closing a drill-down back to its tab
+  // changes neither: the page stays where it was, and the dialog hands focus
+  // back to the link that opened it (or, when there is none, the heading).
   const shown = useRef(screen);
   useEffect(() => {
     document.title = screen === "overview" ? "Tax portal" : `${nameOf(screen)} · Tax portal`;
-    if (isTab(screen) && typeof scrollTo === "function") scrollTo({ top: 0 });
-    if (shown.current !== screen) refocus.current = true;
+    const closed = !isTab(shown.current) && screen === base;
+    if (closed) {
+      requestAnimationFrame(() => {
+        if (document.activeElement === document.body || !document.activeElement) {
+          refocus.current = true;
+          setFocusTick((n) => n + 1);
+        }
+      });
+    } else {
+      if (isTab(screen) && typeof scrollTo === "function") scrollTo({ top: 0 });
+      if (shown.current !== screen) refocus.current = true;
+    }
     shown.current = screen;
-  }, [screen]);
+  }, [screen, base]);
   useEffect(() => {
     if (!refocus.current) return;
     refocus.current = false;
@@ -99,10 +113,7 @@ export function App({ auth }: { auth: Auth }) {
   );
 
   const reread = useCallback(() => setAttempt((n) => n + 1), []);
-  const pull = usePullToRefresh(
-    source === "drive" && state.kind === "signed-in" && drive.kind !== "loading" && drive.kind !== "idle",
-    reread,
-  );
+  const canReread = source === "drive" && state.kind === "signed-in" && drive.kind !== "loading" && drive.kind !== "idle";
 
   const signInButton = (label: string, otherAccount = false) => (
     <button type="button" className="btn btn-primary" onClick={() => signIn(otherAccount)}>
@@ -214,11 +225,7 @@ export function App({ auth }: { auth: Auth }) {
   return (
     <div className="app">
       <AppBar state={state} account={account} onSignIn={() => signIn()} onAccount={() => setSheet(true)} />
-      {pull > 0 && (
-        <div className={`ptr${pull >= PULL_PX ? " ptr-ready" : ""}`} style={{ height: pull }} aria-hidden="true">
-          <Refresh size={20} style={{ transform: `rotate(${(pull / PULL_PX) * 270}deg)` }} />
-        </div>
-      )}
+      <PullToRefresh enabled={canReread && !(drive.kind === "ready" && drive.refreshing)} onRefresh={reread} />
       <div className="layout">
         <SideNav screen={screen} base={base} />
         <main className="main" id="main" tabIndex={-1}>
@@ -226,6 +233,20 @@ export function App({ auth }: { auth: Auth }) {
             <p className="callout callout-attention" role="alert">
               {state.words}
             </p>
+          )}
+          {source === "drive" && drive.kind === "ready" && drive.refreshing && (
+            <p className="refreshing" role="status">
+              <Refresh size={16} className="spin" />
+              Reading your Drive again…
+            </p>
+          )}
+          {source === "drive" && drive.kind === "ready" && drive.refreshError && (
+            <div className="callout callout-attention callout-row" role="alert">
+              <p>Your Drive could not be read again: {drive.refreshError} These figures are from the last read.</p>
+              <button type="button" className="btn btn-small" onClick={reread}>
+                Try again
+              </button>
+            </div>
           )}
           {source === "demo" && state.kind !== "leaving" && (
             <SampleBanner signedIn={state.kind === "signed-in"} onMine={() => setSource("drive")} />
@@ -237,7 +258,7 @@ export function App({ auth }: { auth: Auth }) {
         </main>
       </div>
       <TabBar base={base} />
-      <Sheet open={drill !== null} title={drill ? nameOf(drill) : ""} heading={false} wide onClose={() => (location.hash = href(base))}>
+      <Sheet open={drill !== null} title={drill ? nameOf(drill) : ""} heading={false} wide onClose={closeDrill}>
         {drill && view(drill)}
       </Sheet>
       <AccountSheet

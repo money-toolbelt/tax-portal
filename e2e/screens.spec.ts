@@ -2,7 +2,7 @@
 // nothing scrolls sideways, and every control is a 44 px target.
 
 import { expect, test } from "@playwright/test";
-import { expectPhoneRules } from "./checks";
+import { expectPhoneRules, settle } from "./checks";
 
 // The demo household's figures (invented), as the engine computes them.
 const SCREENS: { hash: string; heading: string | RegExp; figures: (string | RegExp)[] }[] = [
@@ -33,7 +33,10 @@ test("the tab bar is within thumb reach, and a drill-down slides up as a sheet o
   expect(box && box.y + box.height).toBeCloseTo(height, 0);
   await tabs.getByRole("link", { name: "More" }).click();
   await expect(page.getByRole("heading", { name: "More", level: 1 })).toBeVisible();
-  await page.getByRole("link", { name: /^Deductions/ }).click();
+  // From the keyboard, so the link holds focus as it would for a keyboard
+  // or screen-reader user (Safari does not focus a tapped link).
+  await page.getByRole("link", { name: /^Deductions/ }).focus();
+  await page.keyboard.press("Enter");
   const sheet = page.getByRole("dialog", { name: "Deductions" });
   await expect(sheet).toBeVisible();
   await expect(sheet.getByRole("heading", { name: "Deductions", level: 1 })).toBeFocused();
@@ -43,6 +46,31 @@ test("the tab bar is within thumb reach, and a drill-down slides up as a sheet o
   await expect(sheet).toBeHidden();
   await expect(page).toHaveURL(/#\/more$/);
   await expect(tabs.getByRole("link", { name: "More" })).toHaveAttribute("aria-current", "page");
+  // Focus is back on the link that opened it, and Back does not reopen it.
+  await expect(page.getByRole("link", { name: /^Deductions/ })).toBeFocused();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/tax-portal\/(#\/)?$/);
+  await expect(page.getByRole("dialog")).toBeHidden();
+});
+
+test.describe("on a wide screen", () => {
+  test.use({ viewport: { width: 1280, height: 860 }, isMobile: false, hasTouch: false });
+
+  test("the drill-downs open as a side panel, and the list beside the page moves between them", async ({ page }) => {
+    await page.goto("./");
+    const side = page.getByRole("navigation", { name: "Screens" });
+    await side.getByRole("link", { name: "Gains" }).click();
+    await expect(page.getByRole("dialog", { name: "Gains" })).toBeVisible();
+    await side.getByRole("link", { name: "Deductions" }).click();
+    const panel = page.getByRole("dialog", { name: "Deductions" });
+    await expect(panel).toBeVisible();
+    await settle(page);
+    const box = await panel.boundingBox();
+    expect(box && box.x + box.width).toBeCloseTo(1280, 0);
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toBeHidden();
+    await expect(page).toHaveURL(/\/tax-portal\/(#\/)?$/);
+  });
 });
 
 test("a chart point shows its figures when tapped", async ({ page }) => {
