@@ -1642,7 +1642,7 @@ h1:focus,
   stroke: var(--series-2);
   stroke-width: 1;
 }
-.key-long {
+.key-sq.key-long {
   box-sizing: border-box;
   border: 1px solid var(--series-2);
   background: repeating-linear-gradient(
@@ -1657,7 +1657,9 @@ h1:focus,
 .months-shade {
   fill: var(--sunken);
 }
+/* 3:1 or more against the surface, so the dashes read at a glance. */
 .chart-zero-future {
+  stroke: var(--muted);
   stroke-dasharray: 3 3;
 }
 .key-sq {

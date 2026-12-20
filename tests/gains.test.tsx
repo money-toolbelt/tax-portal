@@ -56,6 +56,10 @@ describe("gains by month", () => {
     expect(p.map((m) => m.future)).toEqual([...Array(9).fill(false), true, true, true]);
     expect(p[0]).toMatchObject({ label: "Jan", name: "January 2026" });
     expect(monthWords(p[11]!)).toBe("December 2026: short-term $0, long-term $0, after the as-of date");
+    show({ ...est, as_of: "2026-09-30" });
+    const chart = screen.getByRole("figure", { name: "Realized gains by month, 2026" });
+    expect(within(chart).getByText("After the as-of date")).toBeTruthy();
+    expect(chart.querySelectorAll(".chart-zero-future")).toHaveLength(3);
   });
 
   test("an engine without by_month: the year by holding period, and a note saying why", () => {

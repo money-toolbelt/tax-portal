@@ -142,6 +142,11 @@ export function MonthChart({ months, title }: { months: MonthPoint[]; title: str
             <i className="key key-wash" /> Wash sale
           </span>
         )}
+        {months.some((m) => m.future) && (
+          <span>
+            <i className="key key-dash" /> After the as-of date
+          </span>
+        )}
       </figcaption>
     </figure>
   );
