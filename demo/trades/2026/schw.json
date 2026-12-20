@@ -15,7 +15,7 @@
           "symbol": "EXAMPLE",
           "quantity": "-100",
           "net_amount": {
-            "amount": "4000.00",
+            "amount": "4000",
             "currency": "USD"
           },
           "position_effect": "CLOSING",
@@ -28,7 +28,7 @@
           "symbol": "DEMO",
           "quantity": "-100",
           "net_amount": {
-            "amount": "10000.00",
+            "amount": "10000",
             "currency": "USD"
           },
           "position_effect": "CLOSING",
@@ -41,7 +41,7 @@
           "symbol": "EXAMPLE",
           "quantity": "100",
           "net_amount": {
-            "amount": "-5000.00",
+            "amount": "-5000",
             "currency": "USD"
           },
           "position_effect": "OPENING",
@@ -54,7 +54,7 @@
           "symbol": "SAMPLE",
           "quantity": "-50",
           "net_amount": {
-            "amount": "9000.00",
+            "amount": "9000",
             "currency": "USD"
           },
           "position_effect": "CLOSING",
@@ -67,7 +67,7 @@
           "symbol": "EXAMPLE",
           "quantity": "-200",
           "net_amount": {
-            "amount": "9000.00",
+            "amount": "9000",
             "currency": "USD"
           },
           "position_effect": "CLOSING",
@@ -80,7 +80,7 @@
           "symbol": "DEMO",
           "quantity": "100",
           "net_amount": {
-            "amount": "-7000.00",
+            "amount": "-7000",
             "currency": "USD"
           },
           "position_effect": "OPENING",
@@ -93,7 +93,7 @@
           "symbol": "DEMO",
           "quantity": "-100",
           "net_amount": {
-            "amount": "7000.00",
+            "amount": "7000",
             "currency": "USD"
           },
           "position_effect": "CLOSING",
@@ -106,7 +106,7 @@
           "symbol": "EXAMPLE",
           "quantity": "200",
           "net_amount": {
-            "amount": "-6000.00",
+            "amount": "-6000",
             "currency": "USD"
           },
           "position_effect": "OPENING",
@@ -119,7 +119,7 @@
           "symbol": "SAMPLE",
           "quantity": "-50",
           "net_amount": {
-            "amount": "11000.00",
+            "amount": "11000",
             "currency": "USD"
           },
           "position_effect": "CLOSING",
@@ -132,7 +132,7 @@
           "symbol": "DEMO",
           "quantity": "100",
           "net_amount": {
-            "amount": "-8000.00",
+            "amount": "-8000",
             "currency": "USD"
           },
           "position_effect": "OPENING",

@@ -56,7 +56,16 @@ const COLUMNS = [
 
 /** Disallowed and deferred are zero for most sales: a dash, not $0. */
 const cell = (k: (typeof COLUMNS)[number][0], v: string) =>
-  (k === "wash_disallowed" || k === "loss_deferred") && n(v) === 0 ? <span className="sales-zero">—</span> : money(v);
+  (k === "wash_disallowed" || k === "loss_deferred") && n(v) === 0 ? (
+    <>
+      <span className="sales-zero" aria-hidden="true">
+        —
+      </span>
+      <span className="sr-only">None</span>
+    </>
+  ) : (
+    money(v)
+  );
 
 export function SalesByBook({ books }: { books: RealizedBook[] }) {
   const wide = useMedia("(min-width: 900px)");

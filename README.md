@@ -118,8 +118,9 @@ who has not signed in sees, marked "Sample data". The engine computes it in
 the page as it computes a Drive's data, as of a fixed day (`DEMO_AS_OF` in
 `src/demo.ts`), so its figures stay the same from one visit to the next. Its
 files follow the predecessor's data contract (`estimate-scenario/v1`,
-`tax-entities/v1`, `tax-trades/v1`), and the tests check them against it and
-check the engine's answer for them.
+`tax-entities/v1`, `tax-trades/v1`). The tests check the scenario and the
+registry against it, and check the engine's answer for the demo, trades
+included.
 
 Its trades (`trades/<year>/schw.json`) are invented sales in several months,
 one of them a wash sale. The provider id `schw` only selects the engine's

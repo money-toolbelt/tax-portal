@@ -15,7 +15,7 @@
           "symbol": "SAMPLE",
           "quantity": "100",
           "net_amount": {
-            "amount": "-10000.00",
+            "amount": "-10000",
             "currency": "USD"
           },
           "position_effect": "OPENING",

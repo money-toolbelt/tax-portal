@@ -13,7 +13,7 @@ import "../components/overview/overview.css";
 import { State } from "../components/ui";
 import type { EstimateState } from "../estimate/compute";
 import { dollars, num } from "../estimate/summary";
-import type { Estimate, RealizedMonth } from "../types";
+import type { Estimate, RealizedBook, RealizedMonth } from "../types";
 import { asOfLine, PageHead, WithEstimate } from "./common";
 
 export function Gains({ estimate }: { estimate: EstimateState }) {
@@ -79,6 +79,16 @@ function ByTerm({ est }: { est: Estimate }) {
   );
 }
 
+const zero = (v: string) => (Number.parseFloat(v) || 0) === 0;
+
+/** No sale in the year: every month is zero, and no book lists a sale (a
+ *  break-even sale, or a gain and a loss that cancel, still has proceeds). */
+function noSales(months: RealizedMonth[], books?: RealizedBook[]): boolean {
+  if (!months.every((m) => [m.short_term, m.long_term, m.wash_disallowed].every(zero))) return false;
+  const blocks = (books ?? []).flatMap((b) => [b.short_term, b.long_term, b.section_1256]);
+  return blocks.every((x) => !x || [x.proceeds, x.cost_basis, x.gain, x.wash_disallowed, x.loss_deferred].every(zero));
+}
+
 function GainsByMonth({ est }: { est: Estimate }) {
   const r = est.realized;
   const months = r?.by_month;
@@ -112,7 +122,7 @@ function GainsByMonth({ est }: { est: Estimate }) {
         <ByTerm est={est} />
       </>
     );
-  } else if (months.every((m) => [m.short_term, m.long_term, m.wash_disallowed].every((v) => (Number.parseFloat(v) || 0) === 0))) {
+  } else if (noSales(months, r.breakdown)) {
     body = (
       <>
         {head(`From the trades captured at ${books.join(", ") || "the brokerages"}.`)}

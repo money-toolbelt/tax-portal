@@ -1,6 +1,8 @@
 // The year's realized gains by month: short- and long-term side by side,
 // gains above the zero line and losses below it, and a marker over a month
-// with a loss disallowed as a wash sale. Twelve months need 12 targets of
+// with a loss disallowed as a wash sale. Long-term bars are hatched, so the
+// two series differ by more than their colour; months after the estimate's
+// as-of date have a dashed zero line, and their names say so. Twelve months need 12 targets of
 // 44 px or more, so a narrow chart draws the year as two rows of six, on one
 // scale; a wide one draws a single row.
 
@@ -30,7 +32,7 @@ const signed = (n: number) => (n < 0 ? `−${usd(-n)}` : usd(n));
 export function monthWords(m: MonthPoint): string {
   const parts = [`short-term ${signed(m.short)}`, `long-term ${signed(m.long)}`];
   if (m.wash > 0) parts.push(`${usd(m.wash)} of loss disallowed as a wash sale`);
-  return `${m.name}: ${parts.join(", ")}`;
+  return `${m.name}: ${parts.join(", ")}${m.future ? ", after the as-of date" : ""}`;
 }
 
 export function MonthChart({ months, title }: { months: MonthPoint[]; title: string }) {
@@ -48,15 +50,29 @@ export function MonthChart({ months, title }: { months: MonthPoint[]; title: str
   const slot = W / perRow;
   const bar = Math.max(4, Math.min(14, slot * 0.24));
   const zero = py(0);
-  const rect = (v: number, x: number, cls: string) =>
+  const rect = (v: number, x: number, cls: string, fill?: string) =>
     v === 0 ? null : (
-      <rect x={x} y={Math.min(py(v), zero)} width={bar} height={Math.max(1.5, Math.abs(py(v) - zero))} rx={2} className={cls} />
+      <rect
+        x={x}
+        y={Math.min(py(v), zero)}
+        width={bar}
+        height={Math.max(1.5, Math.abs(py(v) - zero))}
+        rx={2}
+        className={cls}
+        fill={fill}
+      />
     );
   return (
     <figure className="chart months" aria-label={title} ref={ref}>
       {rows.map((row, r) => (
         <div className="months-row" key={r}>
           <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} className="chart-svg" aria-hidden="true">
+            <defs>
+              <pattern id={`hatch-${r}`} width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                <rect width="4" height="4" className="hatch-bg" />
+                <rect width="2" height="4" className="hatch-line" />
+              </pattern>
+            </defs>
             {hi > 0 && <line x1="0" x2={W} y1={TOP} y2={TOP} className="chart-grid" />}
             {row.map((m, j) => {
               const i = r * perRow + j;
@@ -65,15 +81,24 @@ export function MonthChart({ months, title }: { months: MonthPoint[]; title: str
                 <g key={m.label} className={shown === i ? "months-on" : undefined}>
                   {shown === i && <rect x={cx - slot / 2 + 2} y={4} width={slot - 4} height={H - 8} rx={8} className="months-shade" />}
                   {rect(m.short, cx - bar - 1, "bar-short")}
-                  {rect(m.long, cx + 1, "bar-long")}
+                  {rect(m.long, cx + 1, "bar-long", `url(#hatch-${r})`)}
                   {m.wash > 0 && <path d={`M${cx},${TOP - 13} l4,4.5 l-4,4.5 l-4,-4.5 Z`} className="mark-wash" />}
-                  <text x={cx} y={H - 7} textAnchor="middle" className={`chart-axis${m.future ? " chart-axis-future" : ""}`}>
+                  <text x={cx} y={H - 7} textAnchor="middle" className="chart-axis">
                     {m.label}
                   </text>
                 </g>
               );
             })}
-            <line x1="0" x2={W} y1={zero} y2={zero} className="chart-zero" />
+            {row.map((m, j) => (
+              <line
+                key={m.label}
+                x1={slot * j}
+                x2={slot * (j + 1)}
+                y1={zero}
+                y2={zero}
+                className={m.future ? "chart-zero chart-zero-future" : "chart-zero"}
+              />
+            ))}
           </svg>
           <div className="chart-hits">
             {row.map((m, j) => {
@@ -100,6 +125,7 @@ export function MonthChart({ months, title }: { months: MonthPoint[]; title: str
                 Long-term <b>{signed(months[shown].long)}</b>
               </span>
               {months[shown].wash > 0 && <span>Wash sale: {usd(months[shown].wash)} disallowed</span>}
+              {months[shown].future && <span>After the as-of date</span>}
             </Tip>
           )}
         </div>

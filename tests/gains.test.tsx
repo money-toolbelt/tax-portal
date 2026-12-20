@@ -7,6 +7,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vi
 import { DEMO_AS_OF, demoFiles } from "../src/demo";
 import { loadEngine } from "../src/engine/engine";
 import { computeEstimate } from "../src/estimate/compute";
+import { monthWords } from "../src/charts/Months";
 import { Gains, monthPoints } from "../src/screens/Gains";
 import type { Estimate } from "../src/types";
 
@@ -54,6 +55,7 @@ describe("gains by month", () => {
     const p = monthPoints(est.realized!.by_month!, "2026-09-30");
     expect(p.map((m) => m.future)).toEqual([...Array(9).fill(false), true, true, true]);
     expect(p[0]).toMatchObject({ label: "Jan", name: "January 2026" });
+    expect(monthWords(p[11]!)).toBe("December 2026: short-term $0, long-term $0, after the as-of date");
   });
 
   test("an engine without by_month: the year by holding period, and a note saying why", () => {
@@ -81,6 +83,13 @@ describe("gains by month", () => {
   });
 });
 
+test("months that net to zero but hold sales still draw the chart, not the no-sales state", () => {
+  show({ ...est, realized: { ...est.realized, by_month: zeroMonths() } });
+  expect(screen.queryByTestId("months-zero")).toBeNull();
+  expect(screen.getByRole("figure", { name: "Realized gains by month, 2026" })).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "Sales by account and symbol" })).toBeTruthy();
+});
+
 describe("sales by book and symbol", () => {
   test("on a phone, a stacked row per symbol and term, and the book's totals", () => {
     show(est);
@@ -94,7 +103,7 @@ describe("sales by book and symbol", () => {
       "All symbolsLong-term",
     ]);
     expect(items[0]!.querySelector("dl")?.textContent).toBe("Proceeds$17,000Basis$16,000Gain$2,000Disallowed$1,000Deferred$1,000");
-    expect(items[1]!.querySelector("dl")?.textContent).toBe("Proceeds$13,000Basis$11,000Gain$2,000Disallowed—Deferred—");
+    expect(items[1]!.querySelector("dl")?.textContent).toBe("Proceeds$13,000Basis$11,000Gain$2,000Disallowed—NoneDeferred—None");
   });
 
   test("from 900 px, one table with the five columns", () => {
@@ -110,13 +119,13 @@ describe("sales by book and symbol", () => {
       "Disallowed",
       "Deferred",
     ]);
-    expect(within(table).getByRole("row", { name: /^SAMPLE/ }).textContent).toBe("SAMPLELong-term$20,000$10,000$10,000——");
+    expect(within(table).getByRole("row", { name: /^SAMPLE/ }).textContent).toBe("SAMPLELong-term$20,000$10,000$10,000—None—None");
   });
 
   test("§ 1256 sales show as their own term, with the 60/40 split", () => {
-    const s = { proceeds: "5000.00", cost_basis: "4000.00", gain: "1000.00", wash_disallowed: "0.00", loss_deferred: "0.00" };
-    const z = { proceeds: "0.00", cost_basis: "0.00", gain: "0.00", wash_disallowed: "0.00", loss_deferred: "0.00" };
-    const index = { short_term: z, long_term: z, section_1256: { ...s, short_term_gain: "400.00", long_term_gain: "600.00" } };
+    const s = { proceeds: "5000", cost_basis: "4000", gain: "1000", wash_disallowed: "0", loss_deferred: "0" };
+    const z = { proceeds: "0", cost_basis: "0", gain: "0", wash_disallowed: "0", loss_deferred: "0" };
+    const index = { short_term: z, long_term: z, section_1256: { ...s, short_term_gain: "400", long_term_gain: "600" } };
     const book = { book: "b", label: "Example Futures (invented)", ...index, symbols: [{ symbol: "IDX", ...index }] };
     show({ ...est, realized: { ...est.realized, breakdown: [book] } });
     const item = within(screen.getByRole("list", { name: "Sales at Example Futures (invented)" })).getByRole("listitem");

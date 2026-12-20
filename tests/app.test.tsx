@@ -81,7 +81,8 @@ describe("signed in", () => {
   test("it reads the data root and names the account", async () => {
     vi.stubGlobal("fetch", fakeDrive().fetch);
     render(<App auth={auth(signedIn())} />);
-    // The engine computes the Drive's scenario: a balance due.
+    // The engine computes the fake Drive's scenario (tests/fixtures/drive, an invented
+    // fixture: $100,000 of wages, $12,000 withheld), which leaves a balance due.
     expect(await screen.findByText("$1,170 short")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Account: pat.example@example.com" })).toBeTruthy();
     go("#/sources");
