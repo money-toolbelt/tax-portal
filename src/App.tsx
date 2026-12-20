@@ -144,7 +144,8 @@ export function App({ auth }: { auth: Auth }) {
   const refreshing = source === "drive" && drive.kind === "ready" && !!drive.refreshing;
   // The data on screen is Drive's own, read without a failure.
   const readOk = source === "drive" && drive.kind === "ready" && !drive.refreshing && !drive.refreshError;
-  const [done, setDone] = useState(false);
+  // Which good read the note is for (0: none), so each one gets its full 3 s.
+  const [done, setDone] = useState(0);
   const wasRefreshing = useRef(false);
   useEffect(() => {
     if (refreshing) {
@@ -155,14 +156,17 @@ export function App({ auth }: { auth: Auth }) {
     // failure, an ended sign-in or a switch to the demo.
     const finished = wasRefreshing.current && readOk;
     wasRefreshing.current = false;
-    if (!finished) return;
-    setDone(true);
-    const t = setTimeout(() => setDone(false), 3000);
-    return () => clearTimeout(t);
+    if (finished) setDone((n) => n + 1);
   }, [refreshing, readOk]);
-  // `done` may outlive its timer when a new read starts; it shows only while
-  // the data on screen is a good read.
-  const refreshText = refreshing ? "Reading your Drive again…" : done && readOk ? "Your Drive has been read again." : "";
+  // The note goes 3 s after its read ended, whatever happens meanwhile.
+  const [gone, setGone] = useState(0);
+  useEffect(() => {
+    if (!done) return;
+    const t = setTimeout(() => setGone(done), 3000);
+    return () => clearTimeout(t);
+  }, [done]);
+  // It shows only while the data on screen is a good read.
+  const refreshText = refreshing ? "Reading your Drive again…" : done > gone && readOk ? "Your Drive has been read again." : "";
 
   const signInButton = (label: string, otherAccount = false) => (
     <button type="button" className="btn btn-primary" onClick={() => signIn(otherAccount)}>

@@ -164,6 +164,11 @@ describe("signed in", () => {
     fireEvent.click(screen.getByRole("button", { name: /^Account/ }));
     fireEvent.click(screen.getByRole("button", { name: "Read my Drive again" }));
     expect(await screen.findByText("Your Drive has been read again.")).toBeTruthy();
+    // A trip to the demo and back does not keep it up past its 3 s.
+    fireEvent.click(screen.getByRole("button", { name: /^Account/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Demo household" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Show my data" }));
+    await waitFor(() => expect(screen.queryByText("Your Drive has been read again.")).toBeNull(), { timeout: 4000 });
     unmount();
 
     vi.stubGlobal("fetch", fakeDrive().fetch);
