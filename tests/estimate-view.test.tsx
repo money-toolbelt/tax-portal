@@ -1,59 +1,90 @@
 // @vitest-environment jsdom
 // The screens against the engine's tax-estimate/v1 DTO for the demo household
-// (src/precomputed/demo-estimate-2026.json: invented data, as tax-engine
-// computes it), and the overview's sums of it.
+// (demo/: invented data), computed by the tax-wasm build engine.lock pins,
+// and the overview's sums of it.
 import { cleanup, render, screen } from "@testing-library/react";
-import { createHash } from "node:crypto";
-import { readFileSync, readdirSync } from "node:fs";
-import { join } from "node:path";
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, beforeAll, describe, expect, test } from "vitest";
 import type { Workspace } from "../src/App";
-import { demoFiles, demoMeta } from "../src/demo";
-import { engineFrom, type EngineExports } from "../src/engine/engine";
+import { DEMO_AS_OF, demoFiles, demoMeta } from "../src/demo";
+import { engineFrom, loadEngine, type Engine, type EngineExports } from "../src/engine/engine";
 import { computeEstimate } from "../src/estimate/compute";
 import { headline, nextDue, paid } from "../src/estimate/summary";
 import { Overview } from "../src/screens/Overview";
 import { Payments } from "../src/screens/Payments";
 import type { Estimate } from "../src/types";
 
-const DTO = readFileSync("src/precomputed/demo-estimate-2026.json", "utf8");
-const seen: unknown[][] = [];
-const exportsWith = (estimate?: EngineExports["estimate"]): EngineExports => ({
-  version: () => "0.0.0-test",
-  param_years: () => [2026],
-  params: () => "{}",
-  ...(estimate ? { estimate } : {}),
-});
-const engine = engineFrom(
-  exportsWith((...args) => {
-    seen.push(args);
-    return DTO;
-  }),
-);
 const workspace: Workspace = { source: "demo", files: demoFiles, meta: demoMeta };
-const est = JSON.parse(DTO) as Estimate;
+let engine: Engine;
+let est: Estimate;
+
+beforeAll(async () => {
+  engine = await loadEngine();
+  const r = computeEstimate(engine, demoFiles, { asOf: DEMO_AS_OF });
+  if (r.kind !== "ok") throw new Error(`the demo did not compute: ${JSON.stringify(r)}`);
+  est = r.est;
+});
 
 afterEach(cleanup);
 
 describe("computing the estimate", () => {
   test("asks the engine for the newest scenario's year, with the files as one JSON object", () => {
-    const r = computeEstimate(engine, demoFiles, { demo: false });
-    expect(r.kind).toBe("ok");
+    const seen: unknown[][] = [];
+    const spy = engineFrom({
+      version: () => "0.0.0-test",
+      param_years: () => [2026],
+      params: () => "{}",
+      estimate: (...args) => {
+        seen.push(args);
+        return JSON.stringify({ schema: "tax-estimate/v1", tax_year: 2026, as_of: "2026-12-14" });
+      },
+    });
+    expect(computeEstimate(spy, demoFiles).kind).toBe("ok");
     const [files, year, asOf] = seen.at(-1) as [string, number, string];
     expect(JSON.parse(files)).toEqual(demoFiles);
     expect(year).toBe(2026);
     expect(asOf).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 
-  test("an engine without estimate: the demo shows the precomputed one, a Drive says not yet", () => {
-    const bare = engineFrom(exportsWith());
-    const demo = computeEstimate(bare, demoFiles, { demo: true });
-    expect(demo.kind === "ok" && demo.precomputed).toBe(true);
-    expect(computeEstimate(bare, demoFiles, { demo: false })).toEqual({ kind: "not-ready", year: 2026, engineVersion: "0.0.0-test" });
+  test("an engine without estimate says not yet, for the demo as for a Drive", () => {
+    const bare: EngineExports = { version: () => "0.0.0-test", param_years: () => [2026], params: () => "{}" };
+    expect(computeEstimate(engineFrom(bare), demoFiles)).toEqual({ kind: "not-ready", year: 2026, engineVersion: "0.0.0-test" });
   });
 
   test("no scenario, no estimate", () => {
-    expect(computeEstimate(engine, { "entities.json": "{}" }, { demo: true })).toEqual({ kind: "no-scenario" });
+    expect(computeEstimate(engine, { "entities.json": "{}" })).toEqual({ kind: "no-scenario" });
+  });
+});
+
+describe("the demo, computed by the engine", () => {
+  test("is as of the demo's day, from its scenario", () => {
+    expect(est.as_of).toBe(DEMO_AS_OF);
+    expect(est.scenario_path).toBe("estimates/2026-scenario.json");
+  });
+
+  test("its trades give gains in several months, one with a wash sale, adding up to the year", () => {
+    const r = est.realized!;
+    const months = r.by_month!;
+    expect(months.map((m) => m.month)).toEqual(Array.from({ length: 12 }, (_, i) => `2026-${String(i + 1).padStart(2, "0")}`));
+    const sum = (k: "short_term" | "long_term" | "wash_disallowed") => months.reduce((t, m) => t + Number(m[k]), 0);
+    expect(sum("short_term")).toBe(Number(r.short_term?.amount));
+    expect(sum("long_term")).toBe(Number(r.long_term?.amount));
+    expect(months.filter((m) => Number(m.short_term) !== 0 || Number(m.long_term) !== 0).length).toBeGreaterThanOrEqual(4);
+    expect(months.some((m) => Number(m.short_term) < 0)).toBe(true);
+    expect(months.filter((m) => Number(m.wash_disallowed) > 0)).toHaveLength(1);
+    // The figure is the scenario's capital gains, so the engine has no divergence to warn of.
+    expect(r.short_term?.amount).toBe(est.income?.capital?.short_term_gains?.amount);
+    expect(r.long_term?.amount).toBe(est.income?.capital?.long_term_gains?.amount);
+    expect(est.warnings?.some((w) => w.code === "realized_scenario_divergence")).toBe(false);
+  });
+
+  test("the books and symbols add up to the figure, under the registry's invented name", () => {
+    const books = est.realized!.breakdown!;
+    expect(books.map((b) => b.label)).toEqual(["Sample Brokerage (invented)"]);
+    const book = books[0]!;
+    const st = book.symbols.reduce((t, s) => t + Number(s.short_term.gain), 0);
+    const lt = book.symbols.reduce((t, s) => t + Number(s.long_term.gain), 0);
+    expect([st, lt]).toEqual([Number(book.short_term.gain), Number(book.long_term.gain)]);
+    expect(Number(book.short_term.wash_disallowed)).toBe(1000);
   });
 });
 
@@ -79,25 +110,9 @@ describe("the overview's figures", () => {
   });
 });
 
-describe("the demo's precomputed estimate", () => {
-  // Made by tax-engine from demo/ (src/precomputed/demo-estimate-2026.inputs.json
-  // names the engine and the inputs). A changed demo file needs the estimate
-  // computed again; this keeps the public demo from showing stale totals.
-  test("was computed from the demo files as they are", () => {
-    const meta = JSON.parse(readFileSync("src/precomputed/demo-estimate-2026.inputs.json", "utf8"));
-    const files = readdirSync("demo", { recursive: true, withFileTypes: true })
-      .filter((d) => d.isFile())
-      .map((d) => join(d.parentPath, d.name))
-      .sort();
-    const now = Object.fromEntries(files.map((f) => [f, createHash("sha256").update(readFileSync(f)).digest("hex")]));
-    expect(now).toEqual(meta.inputs_sha256);
-    expect(est.as_of).toBe(meta.as_of);
-  });
-});
-
 describe("the screens", () => {
   test("the overview shows the headline and links every drill-down", () => {
-    render(<Overview estimate={{ kind: "ok", est, year: 2026, precomputed: false }} workspace={workspace} />);
+    render(<Overview estimate={{ kind: "ok", est, year: 2026 }} workspace={workspace} />);
     expect(screen.getByTestId("headline").textContent).toBe("Refund of about $3,340");
     for (const name of [/^Income/, /^Gains/, /^Deductions/, /^Payments/, /^Tax year/, /^Sources/]) {
       expect(screen.getByRole("link", { name })).toBeTruthy();
@@ -108,7 +123,7 @@ describe("the screens", () => {
   });
 
   test("the payments list the scenario's estimated payments and the installments", () => {
-    render(<Payments estimate={{ kind: "ok", est, year: 2026, precomputed: false }} workspace={workspace} />);
+    render(<Payments estimate={{ kind: "ok", est, year: 2026 }} workspace={workspace} />);
     expect(screen.getAllByText("Estimated payment")).toHaveLength(2);
     expect(screen.getAllByText("Apr 15, 2026").length).toBeGreaterThan(0);
     expect(screen.getByRole("table", { name: "Installments" })).toBeTruthy();

@@ -114,18 +114,17 @@ error.
 ### The demo household
 
 `demo/` is an invented data root, bundled with the site. It is what a visitor
-who has not signed in sees, marked "Sample data". While the engine in
-`engine.lock` has no `estimate`, the demo shows the estimate tax-engine
-computed for it ahead of time (`src/precomputed/`); a Drive's data shows
-"not in this build yet" instead. Its files
-follow the predecessor's data contract (`estimate-scenario/v1`,
-`tax-entities/v1`), and the tests check them against it.
+who has not signed in sees, marked "Sample data". The engine computes it in
+the page as it computes a Drive's data, as of a fixed day (`DEMO_AS_OF` in
+`src/demo.ts`), so its figures stay the same from one visit to the next. Its
+files follow the predecessor's data contract (`estimate-scenario/v1`,
+`tax-entities/v1`, `tax-trades/v1`), and the tests check them against it and
+check the engine's answer for them.
 
-After changing anything in `demo/`, compute
-`src/precomputed/demo-estimate-2026.json` again with tax-engine's
-`estimate`, and update the engine commit, the as-of date and the file
-digests in `demo-estimate-2026.inputs.json`. The tests fail until the
-digests match the demo files.
+Its trades (`trades/<year>/schw.json`) are invented sales in several months,
+one of them a wash sale. The provider id `schw` only selects the engine's
+reader for brokerage transaction lists; the registry entry that names it is
+"Sample Brokerage (invented)", and every symbol and figure is made up.
 
 `public/privacy.html` is served as-is at `/tax-portal/privacy.html`; the
 OAuth consent screen links to it.

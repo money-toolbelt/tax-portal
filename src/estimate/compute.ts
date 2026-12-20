@@ -1,15 +1,12 @@
 // The year's estimate for a set of data-root files: the newest scenario's
-// year, computed by the engine. The demo household carries an estimate the
-// engine computed ahead of time (src/precomputed/), shown while this build's
-// engine cannot compute one itself.
+// year, computed by the engine. The demo household is computed the same way.
 
 import { today, type Engine } from "../engine/engine";
 import { checkFiles, scenarioYears } from "../schemas";
 import type { Estimate } from "../types";
-import precomputedDemo from "../precomputed/demo-estimate-2026.json";
 
 export type EstimateState =
-  | { kind: "ok"; est: Estimate; year: number; precomputed: boolean }
+  | { kind: "ok"; est: Estimate; year: number }
   /** The data root holds no estimates/<year>-scenario.json. */
   | { kind: "no-scenario" }
   /** This build's engine has no estimate export. */
@@ -42,16 +39,12 @@ export function scenarioIn(files: Record<string, string>): Scenario | null {
 export function computeEstimate(
   engine: Engine,
   files: Record<string, string>,
-  opts: { demo: boolean; asOf?: string },
+  opts: { asOf?: string } = {},
 ): EstimateState {
   const year = scenarioYears(files)[0];
   if (year === undefined) return { kind: "no-scenario" };
   const result = engine.estimate(files, year, opts.asOf ?? today());
-  if (result.kind === "ok") return { kind: "ok", est: result.estimate, year, precomputed: false };
-  if (result.kind === "not-ready") {
-    const pre = precomputedDemo as unknown as Estimate;
-    if (opts.demo && pre.tax_year === year) return { kind: "ok", est: pre, year, precomputed: true };
-    return { kind: "not-ready", year, engineVersion: result.engineVersion };
-  }
+  if (result.kind === "ok") return { kind: "ok", est: result.estimate, year };
+  if (result.kind === "not-ready") return { kind: "not-ready", year, engineVersion: result.engineVersion };
   return { kind: "error", year, message: result.message };
 }

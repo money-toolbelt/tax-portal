@@ -1,0 +1,144 @@
+{
+  "schema": "tax-trades/v1",
+  "provider": "schw",
+  "year": 2026,
+  "as_of": "2026-12-14",
+  "note": "Demo household (invented): the provider id only selects the engine's reader; every trade, symbol and figure is made up.",
+  "sources": {
+    "brokerage-transaction-list/v1": {
+      "schema": "brokerage-transaction-list/v1",
+      "items": [
+        {
+          "id": "210",
+          "date": "2026-11-16",
+          "type": "TRADE",
+          "symbol": "EXAMPLE",
+          "quantity": "-100",
+          "net_amount": {
+            "amount": "4000.00",
+            "currency": "USD"
+          },
+          "position_effect": "CLOSING",
+          "status": "VALID"
+        },
+        {
+          "id": "209",
+          "date": "2026-10-12",
+          "type": "TRADE",
+          "symbol": "DEMO",
+          "quantity": "-100",
+          "net_amount": {
+            "amount": "10000.00",
+            "currency": "USD"
+          },
+          "position_effect": "CLOSING",
+          "status": "VALID"
+        },
+        {
+          "id": "208",
+          "date": "2026-09-14",
+          "type": "TRADE",
+          "symbol": "EXAMPLE",
+          "quantity": "100",
+          "net_amount": {
+            "amount": "-5000.00",
+            "currency": "USD"
+          },
+          "position_effect": "OPENING",
+          "status": "VALID"
+        },
+        {
+          "id": "207",
+          "date": "2026-08-17",
+          "type": "TRADE",
+          "symbol": "SAMPLE",
+          "quantity": "-50",
+          "net_amount": {
+            "amount": "9000.00",
+            "currency": "USD"
+          },
+          "position_effect": "CLOSING",
+          "status": "VALID"
+        },
+        {
+          "id": "206",
+          "date": "2026-06-22",
+          "type": "TRADE",
+          "symbol": "EXAMPLE",
+          "quantity": "-200",
+          "net_amount": {
+            "amount": "9000.00",
+            "currency": "USD"
+          },
+          "position_effect": "CLOSING",
+          "status": "VALID"
+        },
+        {
+          "id": "205",
+          "date": "2026-05-26",
+          "type": "TRADE",
+          "symbol": "DEMO",
+          "quantity": "100",
+          "net_amount": {
+            "amount": "-7000.00",
+            "currency": "USD"
+          },
+          "position_effect": "OPENING",
+          "status": "VALID"
+        },
+        {
+          "id": "204",
+          "date": "2026-05-11",
+          "type": "TRADE",
+          "symbol": "DEMO",
+          "quantity": "-100",
+          "net_amount": {
+            "amount": "7000.00",
+            "currency": "USD"
+          },
+          "position_effect": "CLOSING",
+          "status": "VALID"
+        },
+        {
+          "id": "203",
+          "date": "2026-04-06",
+          "type": "TRADE",
+          "symbol": "EXAMPLE",
+          "quantity": "200",
+          "net_amount": {
+            "amount": "-6000.00",
+            "currency": "USD"
+          },
+          "position_effect": "OPENING",
+          "status": "VALID"
+        },
+        {
+          "id": "202",
+          "date": "2026-03-16",
+          "type": "TRADE",
+          "symbol": "SAMPLE",
+          "quantity": "-50",
+          "net_amount": {
+            "amount": "11000.00",
+            "currency": "USD"
+          },
+          "position_effect": "CLOSING",
+          "status": "VALID"
+        },
+        {
+          "id": "201",
+          "date": "2026-02-02",
+          "type": "TRADE",
+          "symbol": "DEMO",
+          "quantity": "100",
+          "net_amount": {
+            "amount": "-8000.00",
+            "currency": "USD"
+          },
+          "position_effect": "OPENING",
+          "status": "VALID"
+        }
+      ]
+    }
+  }
+}

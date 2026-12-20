@@ -2,14 +2,14 @@
 // nothing scrolls sideways, and every control is a 44 px target.
 
 import { expect, test } from "@playwright/test";
-import { expectPhoneRules } from "./checks";
+import { expectNoSidewaysScroll, expectPhoneRules } from "./checks";
 
 // The demo household's figures (invented), as the engine computes them.
 const SCREENS: { hash: string; heading: string | RegExp; figures: (string | RegExp)[] }[] = [
   { hash: "#/", heading: "Refund of about $3,340", figures: ["$20,660", "$24,000", "Jan 15", "Paid against required"] },
   { hash: "#/income", heading: "Income", figures: ["$180,000", "$198,000", "$165,800", "Where your taxable income sits"] },
   { hash: "#/payments", heading: "Payments", figures: ["$20,000", "$3,340"] },
-  { hash: "#/gains", heading: "Gains", figures: ["$4,000", "$10,000", "$14,000", "Short against long term"] },
+  { hash: "#/gains", heading: "Gains", figures: ["$4,000", "$10,000", "$14,000", "Gains by month", "Sales by account and symbol", "$17,000"] },
   { hash: "#/deductions", heading: "Deductions", figures: ["$32,200", "$23,010"] },
   { hash: "#/year", heading: /^Tax year \d{4}$/, figures: ["Standard deduction", "Ordinary brackets"] },
   { hash: "#/sources", heading: "Sources", figures: ["entities.json", "estimates/2026-scenario.json", "Example Employer Inc. (invented)"] },
@@ -27,6 +27,8 @@ for (const s of SCREENS) {
 
 test("the tab bar is within thumb reach, and a drill-down slides up as a sheet over the tab", async ({ page }) => {
   await page.goto("./");
+  // The engine has computed the estimate, so the sheet's heading is the one that stays.
+  await expect(page.getByTestId("headline")).toBeVisible();
   const tabs = page.getByRole("navigation", { name: "Tabs" });
   const box = await tabs.boundingBox();
   const height = page.viewportSize()?.height ?? 0;
@@ -70,6 +72,17 @@ test.describe("on a wide screen", () => {
     await page.goBack();
     await expect(page.locator("#main").getByRole("heading", { name: "Gains", level: 1 })).toBeVisible();
   });
+
+  test("the gains chart is one row of twelve months, and the sales are a table", async ({ page }) => {
+    await page.goto("./#/gains");
+    const chart = page.getByRole("figure", { name: "Realized gains by month, 2026" });
+    await expect(chart.locator("svg")).toHaveCount(1);
+    await chart.getByRole("button", { name: /^October 2026:/ }).hover();
+    await expect(chart.locator(".chart-tip")).toContainText("Short-term $2,000");
+    const table = page.getByRole("table", { name: "Sales at Sample Brokerage (invented)" });
+    await expect(table.getByRole("row")).toHaveCount(6);
+    await expectNoSidewaysScroll(page);
+  });
 });
 
 test("a chart point shows its figures when tapped", async ({ page }) => {
@@ -81,6 +94,31 @@ test("a chart point shows its figures when tapped", async ({ page }) => {
   const box = await tip.boundingBox();
   expect(box && box.x).toBeGreaterThanOrEqual(0);
   expect(box && box.x + box.width).toBeLessThanOrEqual(page.viewportSize()?.width ?? 0);
+});
+
+test("the gains chart draws every month, and a tap on one opens its figures", async ({ page }) => {
+  await page.goto("./#/gains");
+  const chart = page.getByRole("figure", { name: "Realized gains by month, 2026" });
+  await expect(chart).toBeVisible();
+  await expect(chart.locator("svg")).toHaveCount(2);
+  await expect(chart.locator(".bar-short, .bar-long")).toHaveCount(5);
+  await expect(chart.locator(".mark-wash")).toHaveCount(1);
+  await expect(chart.getByRole("button")).toHaveCount(12);
+  const width = page.viewportSize()?.width ?? 0;
+  for (const name of [/^March 2026:/, /^May 2026:/, /^December 2026:/]) {
+    await chart.getByRole("button", { name }).tap();
+    const tip = chart.locator(".chart-tip");
+    await expect(tip).toBeVisible();
+    const box = await tip.boundingBox();
+    expect(box && box.x).toBeGreaterThanOrEqual(0);
+    expect(box && box.x + box.width).toBeLessThanOrEqual(width);
+  }
+  await chart.getByRole("button", { name: /^May 2026:/ }).tap();
+  await expect(chart.locator(".chart-tip")).toContainText("Wash sale: $1,000 disallowed");
+  await chart.getByRole("button", { name: /^March 2026:/ }).tap();
+  await expect(chart.locator(".chart-tip")).toContainText("Long-term $6,000");
+  await expectPhoneRules(page);
+  await expect(page.getByRole("list", { name: "Sales at Sample Brokerage (invented)" }).getByRole("listitem")).toHaveCount(5);
 });
 
 test("an open detail tip stays on the screen", async ({ page }) => {

@@ -1,9 +1,0 @@
-{
-  "about": "How demo-estimate-2026.json was made: tax-engine's estimate export, at this commit, over these demo/ files. tests/estimate-view.test.tsx fails when a demo file changes, so the estimate is computed again with it.",
-  "engine": "money-toolbelt/tax-engine a5432b7b70b4625c9235576bb06e5d6827a9e9b9 (pull request 6)",
-  "as_of": "2026-12-14",
-  "inputs_sha256": {
-    "demo/entities.json": "81107b672f786cef774622fa0a5232c08ee0cac958b2d5e19b917e1b111dc8a1",
-    "demo/estimates/2026-scenario.json": "a3ad38ba4486679ba0ed6835561668e3b66dee88a45ead7709d0bc1d4c7b99de"
-  }
-}

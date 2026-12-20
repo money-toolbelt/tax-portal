@@ -42,6 +42,27 @@ describe("the demo household", () => {
   });
 });
 
+describe("the demo's trades", () => {
+  const captures = Object.entries(demoFiles).filter(([p]) => p.startsWith("trades/"));
+  const rows = captures.flatMap(([, text]) => JSON.parse(text).sources["brokerage-transaction-list/v1"].items);
+
+  test("each capture says it is invented, under the registry entry's invented name", () => {
+    expect(captures.map(([p]) => p)).toEqual(["trades/2025/schw.json", "trades/2026/schw.json"]);
+    for (const [, text] of captures) expect(JSON.parse(text).note).toMatch(/only selects the engine's reader.*made up/);
+    const entities = JSON.parse(demoFiles["entities.json"] as string).entities;
+    expect(entities.find((e: { source_cli?: string }) => e.source_cli === "schw").name).toBe("Sample Brokerage (invented)");
+  });
+
+  test("its symbols are made up, its amounts whole thousands and its quantities whole fifties", () => {
+    expect(new Set(rows.map((r: { symbol: string }) => r.symbol))).toEqual(new Set(["DEMO", "EXAMPLE", "SAMPLE"]));
+    for (const r of rows) {
+      expect(Math.abs(Number(r.net_amount.amount) % 1000)).toBe(0);
+      expect(Math.abs(Number(r.quantity) % 50)).toBe(0);
+      expect(Object.keys(r)).not.toContain("account_number");
+    }
+  });
+});
+
 describe("schema checks", () => {
   test("a scenario with a typo'd key, a bad amount and the wrong year is refused", () => {
     expect(

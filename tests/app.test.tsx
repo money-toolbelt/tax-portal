@@ -81,8 +81,8 @@ describe("signed in", () => {
   test("it reads the data root and names the account", async () => {
     vi.stubGlobal("fetch", fakeDrive().fetch);
     render(<App auth={auth(signedIn())} />);
-    // The engine pinned in engine.lock has no estimate yet: the overview says so.
-    expect(await screen.findByText("The 2026 estimate is not in this build yet")).toBeTruthy();
+    // The engine computes the Drive's scenario: a balance due.
+    expect(await screen.findByText("$1,170 short")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Account: pat.example@example.com" })).toBeTruthy();
     go("#/sources");
     expect(await screen.findByText("estimates/2026-scenario.json")).toBeTruthy();
@@ -99,14 +99,14 @@ describe("signed in", () => {
   test("a failing account lookup does not stop the read", async () => {
     vi.stubGlobal("fetch", fakeDrive({ status: [{ match: "/about", code: 403 }] }).fetch);
     render(<App auth={auth(signedIn())} />);
-    expect(await screen.findByText("The 2026 estimate is not in this build yet")).toBeTruthy();
+    expect(await screen.findByText("$1,170 short")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Account: signed in" })).toBeTruthy();
   });
 
   test("signing out goes back to the demo, with focus on the screen, not the page", async () => {
     vi.stubGlobal("fetch", fakeDrive().fetch);
     render(<App auth={auth(signedIn())} />);
-    await screen.findByText("The 2026 estimate is not in this build yet");
+    await screen.findByText("$1,170 short");
     fireEvent.click(screen.getByRole("button", { name: /^Account/ }));
     const out = screen.getByRole("button", { name: "Sign out" });
     out.focus();
@@ -147,20 +147,20 @@ describe("signed in", () => {
   test("reading Drive again keeps the figures on screen, and keeps them when the read fails", async () => {
     vi.stubGlobal("fetch", fakeDrive().fetch);
     render(<App auth={auth(signedIn())} />);
-    await screen.findByText("The 2026 estimate is not in this build yet");
+    await screen.findByText("$1,170 short");
     vi.stubGlobal("fetch", fakeDrive({ status: [{ match: "/drive/v3/files", code: 403 }] }).fetch);
     fireEvent.click(screen.getByRole("button", { name: /^Account/ }));
     fireEvent.click(screen.getByRole("button", { name: "Read my Drive again" }));
     expect(screen.getByText("Reading your Drive again…").closest("[role=status]")).toBeTruthy();
-    expect(screen.getByText("The 2026 estimate is not in this build yet")).toBeTruthy();
+    expect(screen.getByText("$1,170 short")).toBeTruthy();
     expect((await screen.findByRole("alert")).textContent).toMatch(/could not be read again.*from the last read/);
-    expect(screen.getByText("The 2026 estimate is not in this build yet")).toBeTruthy();
+    expect(screen.getByText("$1,170 short")).toBeTruthy();
   });
 
   test("a good second read says so, and an ended sign-in does not pass for one", async () => {
     vi.stubGlobal("fetch", fakeDrive().fetch);
     const { unmount } = render(<App auth={auth(signedIn())} />);
-    await screen.findByText("The 2026 estimate is not in this build yet");
+    await screen.findByText("$1,170 short");
     fireEvent.click(screen.getByRole("button", { name: /^Account/ }));
     fireEvent.click(screen.getByRole("button", { name: "Read my Drive again" }));
     expect(await screen.findByText("Your Drive has been read again.")).toBeTruthy();
@@ -173,7 +173,7 @@ describe("signed in", () => {
 
     vi.stubGlobal("fetch", fakeDrive().fetch);
     render(<App auth={auth(signedIn())} />);
-    await screen.findByText("The 2026 estimate is not in this build yet");
+    await screen.findByText("$1,170 short");
     vi.stubGlobal("fetch", fakeDrive({ status: [{ match: "/drive/v3/", code: 401 }] }).fetch);
     fireEvent.click(screen.getByRole("button", { name: /^Account/ }));
     fireEvent.click(screen.getByRole("button", { name: "Read my Drive again" }));
@@ -185,13 +185,13 @@ describe("signed in", () => {
     const d = fakeDrive();
     vi.stubGlobal("fetch", d.fetch);
     render(<App auth={auth(signedIn())} />);
-    await screen.findByText("The 2026 estimate is not in this build yet");
+    await screen.findByText("$1,170 short");
     const reads = d.requests.length;
     fireEvent.click(screen.getByRole("button", { name: /^Account/ }));
     fireEvent.click(screen.getByRole("button", { name: "Demo household" }));
     expect(await screen.findByTestId("headline")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Show my data" }));
-    expect(await screen.findByText("The 2026 estimate is not in this build yet")).toBeTruthy();
+    expect(await screen.findByText("$1,170 short")).toBeTruthy();
     expect(d.requests.length).toBe(reads);
   });
 });
@@ -203,7 +203,6 @@ describe("the demo household's screens", () => {
     expect(screen.getByTestId("total-tax").textContent).toBe("$20,660");
     expect(screen.getByTestId("paid").textContent).toBe("$24,000");
     expect(screen.getByTestId("next-due").textContent).toMatch(/^Jan 15Nothing to pay4 of 4$/);
-    expect(screen.getByText(/computed ahead of time/)).toBeTruthy();
     expect(screen.getByRole("figure", { name: "Paid against required, by due date" })).toBeTruthy();
   });
 
