@@ -2,6 +2,8 @@
 // installment dates with what each one needs, and the safe-harbor floor.
 
 import type { Workspace } from "../App";
+import { PaidTrack } from "../charts/Charts";
+import { PaceChart } from "../charts/Pace";
 import { harborLabel, harborTone, Row, SafeHarborCard } from "../components/overview/panels";
 import { Section } from "../components/overview/ui";
 import "../components/overview/overview.css";
@@ -35,6 +37,8 @@ export function Payments({ estimate, workspace }: { estimate: EstimateState; wor
         return (
           <>
             <PageHead title="Payments" overline={asOfLine(est)} />
+            <PaidHero est={est} />
+            <PaceChart est={est} />
             <Paid est={est} paid={estimatedPayments(workspace.files)} />
             <Installments est={est} />
             <SafeHarborCard est={est} trails={trails} />
@@ -42,6 +46,19 @@ export function Payments({ estimate, workspace }: { estimate: EstimateState; wor
         );
       }}
     </WithEstimate>
+  );
+}
+
+function PaidHero({ est }: { est: Estimate }) {
+  const tax = num(est.total_liability) ?? 0;
+  const p = num(est.payments?.total) ?? 0;
+  return (
+    <section className="hero hero-small">
+      <p className="hero-label">Paid or withheld</p>
+      <p className="hero-figure">{dollars(est.payments?.total)}</p>
+      <p className="hero-sub">Against {dollars(est.total_liability)} of total tax</p>
+      <PaidTrack tax={tax} paid={p} />
+    </section>
   );
 }
 

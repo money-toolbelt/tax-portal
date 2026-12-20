@@ -1,87 +1,48 @@
-// The navigation: a bar at the bottom edge on a phone, within thumb reach
-// (the three screens reached for most, and More for the rest), and a list
-// beside the page on wider screens.
+// The navigation: a tab bar at the bottom edge on a phone, within thumb
+// reach, and a list beside the page on a wide screen. The drill-downs are
+// reached from the screens (and from More on a phone).
 
-import { ChevronRight, Ellipsis } from "lucide-react";
-import { useState } from "react";
-import { SCREENS, href, type Screen } from "../routes";
+import { DRILL_DOWNS, SCREENS, TABS, href, type Screen, type Tab } from "../routes";
 import { ICONS } from "./icons";
-import { Sheet } from "./Sheet";
 
-export function SideNav({ screen }: { screen: Screen }) {
+export function SideNav({ screen, base }: { screen: Screen; base: Tab }) {
+  const list = (items: readonly (typeof SCREENS)[number][]) => (
+    <ul>
+      {items.map((s) => {
+        const Icon = ICONS[s.id];
+        const current = screen === s.id || (s.id === base && screen === base);
+        return (
+          <li key={s.id}>
+            <a href={href(s.id)} aria-current={current ? "page" : undefined}>
+              <Icon size={18} />
+              {s.name}
+            </a>
+          </li>
+        );
+      })}
+    </ul>
+  );
   return (
     <nav className="side" aria-label="Screens">
-      <ul>
-        {SCREENS.map((s) => {
-          const Icon = ICONS[s.id];
-          return (
-            <li key={s.id}>
-              <a href={href(s.id)} aria-current={screen === s.id ? "page" : undefined}>
-                <Icon size={20} aria-hidden="true" />
-                {s.name}
-              </a>
-            </li>
-          );
-        })}
-      </ul>
+      {list(TABS.filter((t) => t.id !== "more"))}
+      <p className="side-label">Details</p>
+      {list(DRILL_DOWNS)}
     </nav>
   );
 }
 
-export function BottomNav({ screen }: { screen: Screen }) {
-  const [more, setMore] = useState(false);
-  const rest = SCREENS.filter((s) => !s.primary);
-  const inMore = rest.some((s) => s.id === screen);
+export function TabBar({ base }: { base: Tab }) {
   return (
-    <>
-      <nav className="bottom-nav" aria-label="Screens">
-        {SCREENS.filter((s) => s.primary).map((s) => {
-          const Icon = ICONS[s.id];
-          return (
-            <a key={s.id} className="nav-item" href={href(s.id)} aria-current={screen === s.id ? "page" : undefined}>
-              <span className="nav-icon">
-                <Icon size={22} aria-hidden="true" />
-              </span>
-              {s.name}
-            </a>
-          );
-        })}
-        <button
-          type="button"
-          className={`nav-item${inMore ? " is-current" : ""}`}
-          aria-haspopup="dialog"
-          aria-expanded={more}
-          onClick={() => setMore(true)}
-        >
-          <span className="nav-icon">
-            <Ellipsis size={22} aria-hidden="true" />
-          </span>
-          More
-        </button>
-      </nav>
-      <Sheet open={more} title="More" onClose={() => setMore(false)}>
-        <ul className="rows link-rows">
-          {rest.map((s) => {
-            const Icon = ICONS[s.id];
-            return (
-              <li key={s.id} className="row">
-                <a
-                  className="row-link"
-                  href={href(s.id)}
-                  aria-current={screen === s.id ? "page" : undefined}
-                  onClick={() => setMore(false)}
-                >
-                  <span className="row-icon">
-                    <Icon size={20} aria-hidden="true" />
-                  </span>
-                  <span className="row-label">{s.name}</span>
-                  <ChevronRight className="chev" size={20} aria-hidden="true" />
-                </a>
-              </li>
-            );
-          })}
-        </ul>
-      </Sheet>
-    </>
+    <nav className="tabbar" aria-label="Tabs">
+      {TABS.map((s) => {
+        const Icon = ICONS[s.id];
+        return (
+          <a key={s.id} className="tab" href={href(s.id)} aria-current={base === s.id ? "page" : undefined}>
+            <Icon size={23} />
+            <span>{s.name}</span>
+          </a>
+        );
+      })}
+    </nav>
   );
 }

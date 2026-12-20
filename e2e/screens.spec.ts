@@ -6,10 +6,10 @@ import { expectPhoneRules } from "./checks";
 
 // The demo household's figures (invented), as the engine computes them.
 const SCREENS: { hash: string; heading: string | RegExp; figures: (string | RegExp)[] }[] = [
-  { hash: "#/", heading: "Refund of about $3,340", figures: ["$20,660", "$24,000", "Jan 15, 2027"] },
-  { hash: "#/income", heading: "Income", figures: ["$180,000", "$198,000", "$165,800"] },
+  { hash: "#/", heading: "Refund of about $3,340", figures: ["$20,660", "$24,000", "Jan 15", "Paid against required"] },
+  { hash: "#/income", heading: "Income", figures: ["$180,000", "$198,000", "$165,800", "Where your taxable income sits"] },
   { hash: "#/payments", heading: "Payments", figures: ["$20,000", "$3,340"] },
-  { hash: "#/gains", heading: "Gains", figures: ["$4,000", "$10,000", "$14,000"] },
+  { hash: "#/gains", heading: "Gains", figures: ["$4,000", "$10,000", "$14,000", "Short against long term"] },
   { hash: "#/deductions", heading: "Deductions", figures: ["$32,200", "$23,010"] },
   { hash: "#/year", heading: /^Tax year \d{4}$/, figures: ["Standard deduction", "Ordinary brackets"] },
   { hash: "#/sources", heading: "Sources", figures: ["entities.json", "estimates/2026-scenario.json", "Example Employer Inc. (invented)"] },
@@ -25,19 +25,62 @@ for (const s of SCREENS) {
   });
 }
 
-test("the bottom bar is within thumb reach and its More sheet opens the rest", async ({ page }) => {
+test("the tab bar is within thumb reach, and a drill-down slides up as a sheet over the tab", async ({ page }) => {
   await page.goto("./");
-  const nav = page.getByRole("navigation", { name: "Screens" }).filter({ has: page.getByRole("button", { name: "More" }) });
-  const box = await nav.boundingBox();
+  const tabs = page.getByRole("navigation", { name: "Tabs" });
+  const box = await tabs.boundingBox();
   const height = page.viewportSize()?.height ?? 0;
   expect(box && box.y + box.height).toBeCloseTo(height, 0);
-  await page.getByRole("button", { name: "More" }).click();
-  const sheet = page.getByRole("dialog", { name: "More" });
+  await tabs.getByRole("link", { name: "More" }).click();
+  await expect(page.getByRole("heading", { name: "More", level: 1 })).toBeVisible();
+  // From the keyboard, so the link holds focus as it would for a keyboard
+  // or screen-reader user (Safari does not focus a tapped link).
+  await page.getByRole("link", { name: /^Deductions/ }).focus();
+  await page.keyboard.press("Enter");
+  const sheet = page.getByRole("dialog", { name: "Deductions" });
   await expect(sheet).toBeVisible();
+  await expect(sheet.getByRole("heading", { name: "Deductions", level: 1 })).toBeFocused();
+  await expect(page).toHaveTitle("Deductions · Tax portal");
   await expectPhoneRules(page);
-  await sheet.getByRole("link", { name: "Deductions" }).click();
-  await expect(page.getByRole("heading", { name: "Deductions", level: 1 })).toBeVisible();
+  await page.keyboard.press("Escape");
   await expect(sheet).toBeHidden();
+  await expect(page).toHaveURL(/#\/more$/);
+  await expect(tabs.getByRole("link", { name: "More" })).toHaveAttribute("aria-current", "page");
+  // Focus is back on the link that opened it, and Back does not reopen it.
+  await expect(page.getByRole("link", { name: /^Deductions/ })).toBeFocused();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/tax-portal\/(#\/)?$/);
+  await expect(page.getByRole("dialog")).toBeHidden();
+});
+
+test.describe("on a wide screen", () => {
+  test.use({ viewport: { width: 1280, height: 860 }, isMobile: false, hasTouch: false });
+
+  test("the list beside the page moves between drill-downs, each a page of its own", async ({ page }) => {
+    await page.goto("./");
+    // The engine has loaded, so each screen has its heading when it opens.
+    await expect(page.getByTestId("headline")).toBeVisible();
+    const side = page.getByRole("navigation", { name: "Screens" });
+    await side.getByRole("link", { name: "Gains" }).click();
+    await expect(page.locator("#main").getByRole("heading", { name: "Gains", level: 1 })).toBeFocused();
+    await side.getByRole("link", { name: "Deductions" }).click();
+    await expect(page.locator("#main").getByRole("heading", { name: "Deductions", level: 1 })).toBeFocused();
+    await expect(side.getByRole("link", { name: "Deductions" })).toHaveAttribute("aria-current", "page");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await page.goBack();
+    await expect(page.locator("#main").getByRole("heading", { name: "Gains", level: 1 })).toBeVisible();
+  });
+});
+
+test("a chart point shows its figures when tapped", async ({ page }) => {
+  await page.goto("./");
+  await page.getByRole("button", { name: /^Jun 15, 2026: paid/ }).click();
+  const tip = page.locator(".chart-tip");
+  await expect(tip).toContainText("Paid $13,000");
+  await expect(tip).toContainText("Required $9,297");
+  const box = await tip.boundingBox();
+  expect(box && box.x).toBeGreaterThanOrEqual(0);
+  expect(box && box.x + box.width).toBeLessThanOrEqual(page.viewportSize()?.width ?? 0);
 });
 
 test("an open detail tip stays on the screen", async ({ page }) => {
@@ -59,7 +102,7 @@ test("an open detail tip stays on the screen", async ({ page }) => {
 
 test("moving to a screen names it and puts focus on its heading", async ({ page }) => {
   await page.goto("./");
-  await page.getByRole("link", { name: /^Income/ }).first().click();
+  await page.getByRole("navigation", { name: "Tabs" }).getByRole("link", { name: "Income" }).click();
   await expect(page.getByRole("heading", { name: "Income", level: 1 })).toBeVisible();
   await expect(page).toHaveTitle("Income · Tax portal");
   // On the heading, or on main when the screen was still loading.

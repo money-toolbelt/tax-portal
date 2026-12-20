@@ -1,7 +1,7 @@
 // The tax year's parameters, as the engine carries them: each value with its
 // citation and whether it is confirmed.
 
-import { BookOpen } from "lucide-react";
+import { Calendar } from "../shell/icons";
 import { useState } from "react";
 import { State } from "../components/ui";
 import { Cited, Value, label } from "../components/Value";
@@ -16,7 +16,7 @@ export function TaxYear({ engine, initialYear = new Date().getFullYear() }: { en
     return (
       <>
         <PageHead title="Tax year" />
-        <State icon={<BookOpen size={22} />} title="This engine carries no tax-year parameters" />
+        <State icon={<Calendar size={22} />} title="This engine carries no tax-year parameters" />
       </>
     );
   }
@@ -28,7 +28,7 @@ export function TaxYear({ engine, initialYear = new Date().getFullYear() }: { en
     return (
       <>
         <PageHead title="Tax year" />
-        <State icon={<BookOpen size={22} />} tone="error" title={`No parameters for ${year}`}>
+        <State icon={<Calendar size={22} />} tone="error" title={`No parameters for ${year}`}>
           <p>{String(e)}</p>
         </State>
       </>

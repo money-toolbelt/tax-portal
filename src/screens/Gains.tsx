@@ -1,7 +1,8 @@
 // Gains: short- and long-term results, how the net is taxed, the net
 // investment income tax, and the losses banked for later years.
 
-import { TrendingUp } from "lucide-react";
+import { Bars } from "../shell/icons";
+import { BarList } from "../charts/Charts";
 import { Row } from "../components/overview/panels";
 import { BankedLosses } from "../components/overview/TaxPanels";
 import { Section } from "../components/overview/ui";
@@ -24,11 +25,12 @@ export function Gains({ estimate }: { estimate: EstimateState }) {
             <PageHead title="Gains" overline={asOfLine(est)} />
             {any ? (
               <>
+                <GainsChart est={est} />
                 <CapitalCard est={est} />
                 <RatesCard est={est} />
               </>
             ) : (
-              <State icon={<TrendingUp size={22} />} title={`No capital gains or losses in ${est.tax_year}`}>
+              <State icon={<Bars size={22} />} title={`No capital gains or losses in ${est.tax_year}`}>
                 <p>Sales and fund distributions show here once the scenario has them.</p>
               </State>
             )}
@@ -38,6 +40,28 @@ export function Gains({ estimate }: { estimate: EstimateState }) {
         );
       }}
     </WithEstimate>
+  );
+}
+
+function GainsChart({ est }: { est: Estimate }) {
+  const c = est.income?.capital;
+  return (
+    <section className="panel" aria-labelledby="gains-chart-title">
+      <div className="panel-head">
+        <h2 id="gains-chart-title">Short against long term</h2>
+        <p>
+          The year&apos;s net results by holding period. A chart by month needs dated sales, which the estimate does not
+          carry yet.
+        </p>
+      </div>
+      <BarList
+        title="Net gains by holding period"
+        items={[
+          { label: "Short-term", hint: "Taxed as ordinary income", value: num(c?.short_term_net) ?? 0 },
+          { label: "Long-term", hint: "Taxed at capital-gain rates", value: num(c?.long_term_net) ?? 0 },
+        ]}
+      />
+    </section>
   );
 }
 

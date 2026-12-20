@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { App } from "../src/App";
 import type { Auth, AuthState } from "../src/auth/start";
 import { fakeDrive } from "./fake-drive";
@@ -30,6 +30,22 @@ const go = (hash: string) => act(() => {
   location.hash = hash;
   dispatchEvent(new HashChangeEvent("hashchange"));
 });
+
+/** A window `width` px wide, as far as media queries go (jsdom's is 1024). */
+function viewport(width: number) {
+  vi.stubGlobal("matchMedia", (q: string) => {
+    const min = /min-width:\s*(\d+)px/.exec(q);
+    return {
+      matches: min ? width >= Number(min[1]) : false,
+      media: q,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    };
+  });
+}
+
+// Phone first: every test sees a phone's width unless it says otherwise.
+beforeEach(() => viewport(390));
 
 afterEach(() => {
   cleanup();
@@ -128,6 +144,43 @@ describe("signed in", () => {
     expect(screen.getByRole("button", { name: "Sign in again" })).toBeTruthy();
   });
 
+  test("reading Drive again keeps the figures on screen, and keeps them when the read fails", async () => {
+    vi.stubGlobal("fetch", fakeDrive().fetch);
+    render(<App auth={auth(signedIn())} />);
+    await screen.findByText("The 2026 estimate is not in this build yet");
+    vi.stubGlobal("fetch", fakeDrive({ status: [{ match: "/drive/v3/files", code: 403 }] }).fetch);
+    fireEvent.click(screen.getByRole("button", { name: /^Account/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Read my Drive again" }));
+    expect(screen.getByText("Reading your Drive again…").closest("[role=status]")).toBeTruthy();
+    expect(screen.getByText("The 2026 estimate is not in this build yet")).toBeTruthy();
+    expect((await screen.findByRole("alert")).textContent).toMatch(/could not be read again.*from the last read/);
+    expect(screen.getByText("The 2026 estimate is not in this build yet")).toBeTruthy();
+  });
+
+  test("a good second read says so, and an ended sign-in does not pass for one", async () => {
+    vi.stubGlobal("fetch", fakeDrive().fetch);
+    const { unmount } = render(<App auth={auth(signedIn())} />);
+    await screen.findByText("The 2026 estimate is not in this build yet");
+    fireEvent.click(screen.getByRole("button", { name: /^Account/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Read my Drive again" }));
+    expect(await screen.findByText("Your Drive has been read again.")).toBeTruthy();
+    // A trip to the demo and back does not keep it up past its 3 s.
+    fireEvent.click(screen.getByRole("button", { name: /^Account/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Demo household" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Show my data" }));
+    await waitFor(() => expect(screen.queryByText("Your Drive has been read again.")).toBeNull(), { timeout: 4000 });
+    unmount();
+
+    vi.stubGlobal("fetch", fakeDrive().fetch);
+    render(<App auth={auth(signedIn())} />);
+    await screen.findByText("The 2026 estimate is not in this build yet");
+    vi.stubGlobal("fetch", fakeDrive({ status: [{ match: "/drive/v3/", code: 401 }] }).fetch);
+    fireEvent.click(screen.getByRole("button", { name: /^Account/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Read my Drive again" }));
+    expect(await screen.findByText(/sign-in has ended/i)).toBeTruthy();
+    expect(screen.queryByText("Your Drive has been read again.")).toBeNull();
+  });
+
   test("going to the demo and back does not read Drive again", async () => {
     const d = fakeDrive();
     vi.stubGlobal("fetch", d.fetch);
@@ -149,8 +202,9 @@ describe("the demo household's screens", () => {
     expect((await screen.findByTestId("headline")).textContent).toBe("Refund of about $3,340");
     expect(screen.getByTestId("total-tax").textContent).toBe("$20,660");
     expect(screen.getByTestId("paid").textContent).toBe("$24,000");
-    expect(screen.getByText("Jan 15, 2027")).toBeTruthy();
+    expect(screen.getByTestId("next-due").textContent).toMatch(/^Jan 15Nothing to pay4 of 4$/);
     expect(screen.getByText(/computed ahead of time/)).toBeTruthy();
+    expect(screen.getByRole("figure", { name: "Paid against required, by due date" })).toBeTruthy();
   });
 
   test.each([
@@ -169,8 +223,9 @@ describe("the demo household's screens", () => {
   test("the tax year shows cited values with their confidence", async () => {
     location.hash = "#/year";
     render(<App auth={auth({ kind: "signed-out", words: "" })} />);
-    expect(await screen.findByRole("heading", { level: 1, name: /^Tax year \d{4}$/ })).toBeTruthy();
-    expect(screen.getByText("Standard deduction")).toBeTruthy();
+    const sheet = await screen.findByRole("dialog", { name: "Tax year" });
+    expect(await within(sheet).findByRole("heading", { level: 1, name: /^Tax year \d{4}$/ })).toBeTruthy();
+    expect(within(sheet).getByText("Standard deduction")).toBeTruthy();
     expect(screen.getAllByText("confirmed").length).toBeGreaterThan(5);
     expect(screen.getAllByText(/Rev\. Proc\./).length).toBeGreaterThan(0);
   });
@@ -181,12 +236,46 @@ describe("the demo household's screens", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Sources" })).toBeTruthy();
   });
 
-  test("the More sheet opens the screens the bottom bar has no room for", async () => {
+  test("the More tab lists the screens the tab bar has no room for, and they open as a sheet over it", async () => {
     render(<App auth={auth({ kind: "signed-out", words: "" })} />);
     await screen.findByTestId("headline");
-    fireEvent.click(screen.getByRole("button", { name: "More" }));
-    const more = screen.getByRole("dialog", { name: "More" });
-    for (const name of ["Gains", "Deductions", "Tax year", "Sources"]) expect(within(more).getByRole("link", { name })).toBeTruthy();
+    const tabs = screen.getByRole("navigation", { name: "Tabs" });
+    expect(within(tabs).getAllByRole("link").map((a) => a.textContent)).toEqual(["Overview", "Income", "Payments", "More"]);
+    go("#/more");
+    const more = await screen.findByRole("heading", { level: 1, name: "More" });
+    const list = more.closest("main")!;
+    for (const name of ["Gains", "Deductions", "Tax year", "Sources"])
+      expect(within(list).getByRole("link", { name: new RegExp(`^${name}`) })).toBeTruthy();
+    go("#/gains");
+    const sheet = await screen.findByRole("dialog", { name: "Gains" });
+    expect(within(sheet).getByRole("heading", { level: 1, name: "Gains" })).toBeTruthy();
+    // The tab stays under the sheet, and closing it goes back to that tab.
+    expect(within(tabs).getByRole("link", { name: "More" }).getAttribute("aria-current")).toBe("page");
+    fireEvent.click(within(sheet).getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(location.hash).toBe("#/more"));
+  });
+
+  test("closing a drill-down opened from a direct link lands on its tab", async () => {
+    location.hash = "#/gains";
+    render(<App auth={auth({ kind: "signed-out", words: "" })} />);
+    await screen.findByRole("dialog", { name: "Gains" });
+    go("#/deductions");
+    const sheet = await screen.findByRole("dialog", { name: "Deductions" });
+    fireEvent.click(within(sheet).getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(location.hash).toBe("#/"));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: /Gains|Deductions/ })).toBeNull());
+  });
+
+  test("on a wide screen a drill-down is a page beside the list, not a sheet", async () => {
+    viewport(1280);
+    render(<App auth={auth({ kind: "signed-out", words: "" })} />);
+    await screen.findByTestId("headline");
+    go("#/gains");
+    const main = document.getElementById("main")!;
+    expect(await within(main).findByRole("heading", { level: 1, name: "Gains" })).toBeTruthy();
+    expect(screen.queryByRole("dialog", { name: "Gains" })).toBeNull();
+    const side = screen.getByRole("navigation", { name: "Screens" });
+    expect(within(side).getByRole("link", { name: "Gains" }).getAttribute("aria-current")).toBe("page");
   });
 
   test("the sources screen works without the engine", async () => {

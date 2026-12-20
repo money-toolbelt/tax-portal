@@ -1,6 +1,7 @@
 // Income: where it comes from, how it becomes taxable income, the tax on it
 // bracket by bracket, and what another dollar would cost.
 
+import { BracketChart } from "../charts/Charts";
 import { IncomeBySource, MassachusettsCard, Row } from "../components/overview/panels";
 import { NextDollarCard, TaxBracketsCard } from "../components/overview/TaxPanels";
 import { Section } from "../components/overview/ui";
@@ -20,6 +21,8 @@ export function Income({ estimate }: { estimate: EstimateState }) {
         return (
           <>
             <PageHead title="Income" overline={asOfLine(est)} />
+            <IncomeHero est={est} />
+            <WhereItSits est={est} />
             <IncomeBySource est={est} trails={trails} />
             <ToTaxable est={est} />
             <TaxOnIt est={est} />
@@ -30,6 +33,38 @@ export function Income({ estimate }: { estimate: EstimateState }) {
         );
       }}
     </WithEstimate>
+  );
+}
+
+function IncomeHero({ est }: { est: Estimate }) {
+  const d = est.deduction;
+  return (
+    <section className="hero hero-small">
+      <p className="hero-label">Total income</p>
+      <p className="hero-figure">{dollars(est.income?.gross)}</p>
+      <p className="hero-sub">
+        Taxable {dollars(est.taxable_income?.total)} after the {dollars(d?.amount)}{" "}
+        {d?.chosen === "itemized" ? "of itemized deductions" : "standard deduction"}
+      </p>
+    </section>
+  );
+}
+
+/** Where ordinary taxable income sits in the brackets it reaches. */
+function WhereItSits({ est }: { est: Estimate }) {
+  const at = num(est.taxable_income?.ordinary);
+  const bands = (est.tax?.ordinary_bands ?? []).flatMap((b) =>
+    b.rate && b.from ? [{ rate: b.rate, from: num(b.from) ?? 0, to: b.up_to ? num(b.up_to) : null }] : [],
+  );
+  if (at === null || bands.length === 0) return null;
+  return (
+    <section className="panel" aria-labelledby="sits-title">
+      <div className="panel-head">
+        <h2 id="sits-title">Where your taxable income sits</h2>
+        <p>Ordinary taxable income in the {est.tax_year} brackets. Long-term gains and qualified dividends are taxed apart.</p>
+      </div>
+      <BracketChart bands={bands} at={at} title="Ordinary taxable income in the brackets" />
+    </section>
   );
 }
 

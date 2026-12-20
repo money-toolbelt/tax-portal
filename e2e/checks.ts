@@ -31,7 +31,24 @@ export async function expectTapTargets(page: Page) {
   expect(small, "controls smaller than 44 px").toEqual([]);
 }
 
+/**
+ * Lets a sheet's slide or a screen's fade finish first: an element measured
+ * mid-transform can come out a fraction of a pixel off its laid-out size.
+ * Endless ones (a loading shimmer) are left alone.
+ */
+export async function settle(page: Page) {
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
+        .map((a) => a.finished.catch(() => undefined)),
+    ),
+  );
+}
+
 export async function expectPhoneRules(page: Page) {
+  await settle(page);
   await expectNoSidewaysScroll(page);
   await expectTapTargets(page);
 }
