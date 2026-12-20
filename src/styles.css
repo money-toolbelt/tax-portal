@@ -477,12 +477,30 @@ h1:focus,
 .ptr-ready {
   color: var(--accent);
 }
-.refreshing {
+/* A note under the top bar, over the page (so nothing moves): reading
+   Drive again, then done. */
+.toast {
+  position: fixed;
+  z-index: 25;
+  top: calc(var(--bar-h) + var(--safe-top) + 8px);
+  left: 50%;
+  transform: translateX(-50%);
   display: flex;
   align-items: center;
   gap: 8px;
+  margin: 0;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--bg);
   font-size: 0.8125rem;
-  color: var(--muted);
+  font-weight: 500;
+  white-space: nowrap;
+  box-shadow: var(--shadow-strong);
+  pointer-events: none;
+}
+.toast:not(.toast-on) {
+  visibility: hidden;
 }
 .spin {
   animation: spin 0.9s linear infinite;
@@ -1590,34 +1608,5 @@ h1:focus,
     font-size: 0.75rem;
     font-weight: 500;
     color: var(--muted);
-  }
-  /* A drill-down is a panel from the right edge, modeless, above the bar. */
-  .sheet-wide {
-    position: fixed;
-    z-index: 30;
-    inset: 0 0 0 auto;
-    margin: 0;
-    width: min(560px, 100vw);
-    max-width: none;
-    height: 100dvh;
-    max-height: none;
-    border-radius: var(--radius-sheet) 0 0 var(--radius-sheet);
-    animation-name: sheet-left;
-  }
-  .sheet-wide.sheet-leaving {
-    animation-name: sheet-right;
-  }
-  .sheet-grab {
-    display: none;
-  }
-  @keyframes sheet-left {
-    from {
-      transform: translateX(100%);
-    }
-  }
-  @keyframes sheet-right {
-    to {
-      transform: translateX(100%);
-    }
   }
 }

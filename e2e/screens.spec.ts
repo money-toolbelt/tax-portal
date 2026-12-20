@@ -2,7 +2,7 @@
 // nothing scrolls sideways, and every control is a 44 px target.
 
 import { expect, test } from "@playwright/test";
-import { expectPhoneRules, settle } from "./checks";
+import { expectPhoneRules } from "./checks";
 
 // The demo household's figures (invented), as the engine computes them.
 const SCREENS: { hash: string; heading: string | RegExp; figures: (string | RegExp)[] }[] = [
@@ -56,20 +56,17 @@ test("the tab bar is within thumb reach, and a drill-down slides up as a sheet o
 test.describe("on a wide screen", () => {
   test.use({ viewport: { width: 1280, height: 860 }, isMobile: false, hasTouch: false });
 
-  test("the drill-downs open as a side panel, and the list beside the page moves between them", async ({ page }) => {
+  test("the list beside the page moves between drill-downs, each a page of its own", async ({ page }) => {
     await page.goto("./");
     const side = page.getByRole("navigation", { name: "Screens" });
     await side.getByRole("link", { name: "Gains" }).click();
-    await expect(page.getByRole("dialog", { name: "Gains" })).toBeVisible();
+    await expect(page.locator("#main").getByRole("heading", { name: "Gains", level: 1 })).toBeFocused();
     await side.getByRole("link", { name: "Deductions" }).click();
-    const panel = page.getByRole("dialog", { name: "Deductions" });
-    await expect(panel).toBeVisible();
-    await settle(page);
-    const box = await panel.boundingBox();
-    expect(box && box.x + box.width).toBeCloseTo(1280, 0);
-    await page.keyboard.press("Escape");
-    await expect(page.getByRole("dialog")).toBeHidden();
-    await expect(page).toHaveURL(/\/tax-portal\/(#\/)?$/);
+    await expect(page.locator("#main").getByRole("heading", { name: "Deductions", level: 1 })).toBeFocused();
+    await expect(side.getByRole("link", { name: "Deductions" })).toHaveAttribute("aria-current", "page");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await page.goBack();
+    await expect(page.locator("#main").getByRole("heading", { name: "Gains", level: 1 })).toBeVisible();
   });
 });
 

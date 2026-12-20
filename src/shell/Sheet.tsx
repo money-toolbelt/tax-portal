@@ -1,25 +1,14 @@
 // A sheet over the page: it slides up from the bottom edge on a phone, with
-// a handle to drag it down. On larger screens a drill-down (`wide`) comes in
-// from the right as a side panel (900 px and up), and any other sheet is
-// centred (600 px and up). A native dialog: modal, so focus stays inside and
-// Escape closes it, except the side panel, which leaves the list beside the
-// page usable so one drill-down can follow another.
+// a handle to drag it down, and is centred from 600 px. A native modal
+// dialog, so focus stays inside, Escape closes it, and closing hands focus
+// back to what opened it. (From 900 px the drill-downs are pages beside the
+// list instead: see App.)
 
 import { useCallback, useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { Close } from "./icons";
 
 const reducedMotion = () =>
   typeof matchMedia !== "function" || matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-const sidePanel = () => typeof matchMedia === "function" && matchMedia("(min-width: 900px)").matches;
-
-const isModal = (d: HTMLDialogElement) => {
-  try {
-    return d.matches(":modal");
-  } catch {
-    return true;
-  }
-};
 
 /** How far down a drag must go to dismiss the sheet. */
 const DISMISS_PX = 90;
@@ -39,7 +28,7 @@ export function Sheet({
   children: ReactNode;
   /** Show the title as the sheet's heading; off when the body has its own. */
   heading?: boolean;
-  /** A drill-down screen: taller on a phone, a side panel on a wide screen. */
+  /** A drill-down screen: full height on a phone. */
   wide?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -54,8 +43,7 @@ export function Sheet({
       setLeaving(false);
       d.style.transform = "";
       opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-      if (wide && sidePanel() && typeof d.show === "function") d.show();
-      else if (typeof d.showModal === "function") d.showModal();
+      if (typeof d.showModal === "function") d.showModal();
       else d.setAttribute("open", "");
     } else if (!open && d.open) {
       if (typeof d.close === "function") d.close();
@@ -67,7 +55,13 @@ export function Sheet({
       const lost = !document.activeElement || document.activeElement === document.body || d.contains(document.activeElement);
       if (back?.isConnected && back !== document.body && lost) back.focus({ preventScroll: true });
     }
-  }, [open, wide]);
+  }, [open]);
+
+  // One drill-down can lead to another inside the same sheet: each starts
+  // at its top.
+  useEffect(() => {
+    if (ref.current) ref.current.scrollTop = 0;
+  }, [title]);
 
   // Dismissing slides the sheet out first, unless motion is reduced.
   const dismiss = useCallback(() => {
@@ -75,21 +69,6 @@ export function Sheet({
     setLeaving(true);
     setTimeout(onClose, OUT_MS);
   }, [onClose]);
-
-  // A modeless side panel gets no cancel event of its own: Escape closes it,
-  // unless something inside (an open tip) took that Escape first. Listened
-  // for on window, so it runs after the tips' own document listeners.
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      const d = ref.current;
-      if (e.key !== "Escape" || e.defaultPrevented || !d?.open || isModal(d)) return;
-      e.preventDefault();
-      dismiss();
-    };
-    addEventListener("keydown", onKey);
-    return () => removeEventListener("keydown", onKey);
-  }, [open, dismiss]);
 
   const onPointerDown = (e: PointerEvent) => {
     if (e.pointerType === "mouse") return;

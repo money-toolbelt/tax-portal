@@ -30,8 +30,8 @@ worker): add it to the home screen from Safari or Chrome.
 
 On a phone, Overview, Income, Payments and More are tabs at the bottom edge;
 the other screens slide up as sheets over the tab they were opened from, and
-pulling the page down reads Drive again. On a wider screen the screens are a
-list beside the page and the sheets open from the right. The look is the
+pulling the page down reads Drive again. From 900 px the screens are a list
+beside the page, and a drill-down is a page of its own. The look is the
 toolbelt's own: Geist with tabular figures, white (or near-black in dark mode)
 surfaces with hairline borders, one indigo accent, and green and red only for
 what a figure means. The charts are hand-drawn SVG, with no chart library.

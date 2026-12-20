@@ -33,14 +33,17 @@ export function screenIn(hash: string): Screen {
 
 export const href = (s: Screen) => (s === "overview" ? "#/" : `#/${s}`);
 
-// How many drill-down entries this tab's history holds above the tab, kept
-// in each entry's history state: 1 for a drill-down opened from the tab, 2
-// for one opened from that drill-down (the side list on a wide screen). 0
-// marks a chain that began at an address opened directly, with no tab entry
-// under it. Closing goes back that many entries (or, for 0, replaces the
-// entry with the tab's), so Back afterwards does not reopen the sheet.
-type DrillState = { drillDepth?: number } | null;
-const depthOf = (): number | undefined => (history.state as DrillState)?.drillDepth;
+// Each drill-down entry records in its history state how many drill-down
+// entries lie between it and the tab under it (itself included): 1 for one
+// opened from the tab, 2 for one opened from that drill-down. `direct` marks
+// a chain that began at a drill-down address opened directly, with no tab
+// entry under it; its first entry counts 0. Closing goes back to the tab
+// (or, for a direct chain, back to its first entry, which then becomes the
+// tab's address), so Back afterwards never reopens a drill-down.
+type DrillState = { drillDepth?: number; direct?: boolean } | null;
+const drillState = (): DrillState => history.state as DrillState;
+// A direct chain's close goes back first, then replaces where it lands.
+let replaceWith: string | null = null;
 
 /**
  * The screen the address names, and the tab under it: for a tab, itself; for
@@ -55,16 +58,24 @@ export function useScreen(): { screen: Screen; base: Tab } {
   });
   useEffect(() => {
     let last = screenIn(location.hash);
-    if (!isTab(last) && depthOf() === undefined) history.replaceState({ drillDepth: 0 }, "");
-    let lastDepth = depthOf();
+    if (!isTab(last) && drillState()?.drillDepth === undefined) history.replaceState({ drillDepth: 0, direct: true }, "");
+    let lastState = drillState();
     const on = () => {
+      if (replaceWith !== null) {
+        const to = replaceWith;
+        replaceWith = null;
+        location.replace(to);
+        return;
+      }
       const s = screenIn(location.hash);
       // A new entry has no state yet; one gone back or forward to keeps its own.
-      if (!isTab(s) && depthOf() === undefined) {
-        const drillDepth = isTab(last) ? 1 : lastDepth ? lastDepth + 1 : 0;
-        history.replaceState({ drillDepth }, "");
+      if (!isTab(s) && drillState()?.drillDepth === undefined) {
+        const next = isTab(last)
+          ? { drillDepth: 1, direct: false }
+          : { drillDepth: (lastState?.drillDepth ?? 0) + 1, direct: lastState?.direct ?? true };
+        history.replaceState(next, "");
       }
-      lastDepth = depthOf();
+      lastState = drillState();
       last = s;
       setScreen(s);
       if (isTab(s)) setBase(s);
@@ -76,12 +87,14 @@ export function useScreen(): { screen: Screen; base: Tab } {
 }
 
 /**
- * Close the drill-down over `base`: back through the entries that opened it,
- * or, when its address was opened directly, replace it with the tab's.
+ * Close the drill-down over `base`: back through the entries that opened it
+ * and, for a chain opened directly, replace its first entry with the tab's.
  */
 export const useCloseDrillDown = (base: Tab) =>
   useCallback(() => {
-    const depth = depthOf() ?? 0;
-    if (depth > 0) history.go(-depth);
-    else location.replace(href(base));
+    const { drillDepth = 0, direct = true } = drillState() ?? {};
+    if (!direct && drillDepth > 0) return history.go(-drillDepth);
+    if (drillDepth === 0) return location.replace(href(base));
+    replaceWith = href(base);
+    history.go(-drillDepth);
   }, [base]);

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { App } from "../src/App";
 import type { Auth, AuthState } from "../src/auth/start";
 import { fakeDrive } from "./fake-drive";
@@ -30,6 +30,22 @@ const go = (hash: string) => act(() => {
   location.hash = hash;
   dispatchEvent(new HashChangeEvent("hashchange"));
 });
+
+/** A window `width` px wide, as far as media queries go (jsdom's is 1024). */
+function viewport(width: number) {
+  vi.stubGlobal("matchMedia", (q: string) => {
+    const min = /min-width:\s*(\d+)px/.exec(q);
+    return {
+      matches: min ? width >= Number(min[1]) : false,
+      media: q,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    };
+  });
+}
+
+// Phone first: every test sees a phone's width unless it says otherwise.
+beforeEach(() => viewport(390));
 
 afterEach(() => {
   cleanup();
@@ -135,7 +151,7 @@ describe("signed in", () => {
     vi.stubGlobal("fetch", fakeDrive({ status: [{ match: "/drive/v3/files", code: 403 }] }).fetch);
     fireEvent.click(screen.getByRole("button", { name: /^Account/ }));
     fireEvent.click(screen.getByRole("button", { name: "Read my Drive again" }));
-    expect(screen.getByText("Reading your Drive again…").getAttribute("role")).toBe("status");
+    expect(screen.getByText("Reading your Drive again…").closest("[role=status]")).toBeTruthy();
     expect(screen.getByText("The 2026 estimate is not in this build yet")).toBeTruthy();
     expect((await screen.findByRole("alert")).textContent).toMatch(/could not be read again.*from the last read/);
     expect(screen.getByText("The 2026 estimate is not in this build yet")).toBeTruthy();
@@ -213,6 +229,18 @@ describe("the demo household's screens", () => {
     expect(within(tabs).getByRole("link", { name: "More" }).getAttribute("aria-current")).toBe("page");
     fireEvent.click(within(sheet).getByRole("button", { name: "Close" }));
     await waitFor(() => expect(location.hash).toBe("#/more"));
+  });
+
+  test("on a wide screen a drill-down is a page beside the list, not a sheet", async () => {
+    viewport(1280);
+    render(<App auth={auth({ kind: "signed-out", words: "" })} />);
+    await screen.findByTestId("headline");
+    go("#/gains");
+    const main = document.getElementById("main")!;
+    expect(await within(main).findByRole("heading", { level: 1, name: "Gains" })).toBeTruthy();
+    expect(screen.queryByRole("dialog", { name: "Gains" })).toBeNull();
+    const side = screen.getByRole("navigation", { name: "Screens" });
+    expect(within(side).getByRole("link", { name: "Gains" }).getAttribute("aria-current")).toBe("page");
   });
 
   test("the sources screen works without the engine", async () => {

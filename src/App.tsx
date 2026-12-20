@@ -26,6 +26,7 @@ import { Alert, Key, Offline, Refresh, Search, SignIn } from "./shell/icons";
 import { SideNav, TabBar } from "./shell/Nav";
 import { Sheet } from "./shell/Sheet";
 import { PullToRefresh } from "./shell/PullToRefresh";
+import { useMedia } from "./shell/useMedia";
 
 export type Source = "demo" | "drive";
 
@@ -44,6 +45,9 @@ export function App({ auth }: { auth: Auth }) {
   const [attempt, setAttempt] = useState(0);
   const { screen, base } = useScreen();
   const closeDrill = useCloseDrillDown(base);
+  // From 900 px a drill-down is a page of its own beside the list; below
+  // that it is a sheet over its tab.
+  const wide = useMedia("(min-width: 900px)");
   const engine = useEngine();
 
   const remember = useCallback(
@@ -67,15 +71,17 @@ export function App({ auth }: { auth: Auth }) {
     refocus.current = true;
   };
 
-  // A new screen names itself in the title; a new tab starts at its top; and
-  // (after the first load) focus goes to the new screen's heading, in the
-  // sheet when a drill-down opened. Closing a drill-down back to its tab
-  // changes neither: the page stays where it was, and the dialog hands focus
-  // back to the link that opened it (or, when there is none, the heading).
+  // A new screen names itself in the title; a new page starts at its top;
+  // and (after the first load) focus goes to the new screen's heading, in the
+  // sheet when a drill-down opened. Closing a drill-down sheet back to the
+  // same tab changes neither: the page stays where it was, and the sheet
+  // hands focus back to the link that opened it (or, when there is none, the
+  // heading).
   const shown = useRef(screen);
+  const shownBase = useRef(base);
   useEffect(() => {
     document.title = screen === "overview" ? "Tax portal" : `${nameOf(screen)} · Tax portal`;
-    const closed = !isTab(shown.current) && screen === base;
+    const closed = !wide && !isTab(shown.current) && screen === base && base === shownBase.current;
     if (closed) {
       requestAnimationFrame(() => {
         if (document.activeElement === document.body || !document.activeElement) {
@@ -84,10 +90,14 @@ export function App({ auth }: { auth: Auth }) {
         }
       });
     } else {
-      if (isTab(screen) && typeof scrollTo === "function") scrollTo({ top: 0 });
+      if ((isTab(screen) || wide) && typeof scrollTo === "function") scrollTo({ top: 0 });
       if (shown.current !== screen) refocus.current = true;
     }
     shown.current = screen;
+    shownBase.current = base;
+    // Only a change of screen moves anything: a window crossing 900 px just
+    // moves the open drill-down between the sheet and the page.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [screen, base]);
   useEffect(() => {
     if (!refocus.current) return;
@@ -114,6 +124,21 @@ export function App({ auth }: { auth: Auth }) {
 
   const reread = useCallback(() => setAttempt((n) => n + 1), []);
   const canReread = source === "drive" && state.kind === "signed-in" && drive.kind !== "loading" && drive.kind !== "idle";
+  // Reading Drive again keeps the page as it is; a small note under the bar
+  // says it is reading, and then that it is done (or the alert says it failed).
+  const refreshing = source === "drive" && drive.kind === "ready" && !!drive.refreshing;
+  const failed = source === "drive" && drive.kind === "ready" && !!drive.refreshError;
+  const [done, setDone] = useState(false);
+  const wasRefreshing = useRef(false);
+  useEffect(() => {
+    const finished = wasRefreshing.current && !refreshing && !failed;
+    wasRefreshing.current = refreshing;
+    if (!finished) return;
+    setDone(true);
+    const t = setTimeout(() => setDone(false), 3000);
+    return () => clearTimeout(t);
+  }, [refreshing, failed]);
+  const refreshText = refreshing ? "Reading your Drive again…" : done ? "Your Drive has been read again." : "";
 
   const signInButton = (label: string, otherAccount = false) => (
     <button type="button" className="btn btn-primary" onClick={() => signIn(otherAccount)}>
@@ -221,11 +246,21 @@ export function App({ auth }: { auth: Auth }) {
     </ViewBoundary>
   );
   const drill = !isTab(screen) && !blocked ? screen : null;
+  const page = wide && drill ? drill : base;
 
   return (
     <div className="app">
       <AppBar state={state} account={account} onSignIn={() => signIn()} onAccount={() => setSheet(true)} />
-      <PullToRefresh enabled={canReread && !(drive.kind === "ready" && drive.refreshing)} onRefresh={reread} />
+      <PullToRefresh enabled={canReread && !refreshing} onRefresh={reread} />
+      {/* Always there, so a change of its words is announced. */}
+      <p className={`toast${refreshText ? " toast-on" : ""}`} role="status">
+        {refreshText && (
+          <>
+            <Refresh size={16} className={refreshing ? "spin" : undefined} />
+            {refreshText}
+          </>
+        )}
+      </p>
       <div className="layout">
         <SideNav screen={screen} base={base} />
         <main className="main" id="main" tabIndex={-1}>
@@ -234,16 +269,18 @@ export function App({ auth }: { auth: Auth }) {
               {state.words}
             </p>
           )}
-          {source === "drive" && drive.kind === "ready" && drive.refreshing && (
-            <p className="refreshing" role="status">
-              <Refresh size={16} className="spin" />
-              Reading your Drive again…
-            </p>
-          )}
           {source === "drive" && drive.kind === "ready" && drive.refreshError && (
             <div className="callout callout-attention callout-row" role="alert">
               <p>Your Drive could not be read again: {drive.refreshError} These figures are from the last read.</p>
-              <button type="button" className="btn btn-small" onClick={reread}>
+              <button
+                type="button"
+                className="btn btn-small"
+                onClick={() => {
+                  // This alert goes while Drive is read again: focus waits on the page.
+                  document.getElementById("main")?.focus({ preventScroll: true });
+                  reread();
+                }}
+              >
                 Try again
               </button>
             </div>
@@ -251,15 +288,15 @@ export function App({ auth }: { auth: Auth }) {
           {source === "demo" && state.kind !== "leaving" && (
             <SampleBanner signedIn={state.kind === "signed-in"} onMine={() => setSource("drive")} />
           )}
-          <div className="screen" key={base}>
-            {blocked ?? view(base)}
+          <div className="screen" key={page}>
+            {blocked ?? view(page)}
           </div>
           <Footer />
         </main>
       </div>
       <TabBar base={base} />
-      <Sheet open={drill !== null} title={drill ? nameOf(drill) : ""} heading={false} wide onClose={closeDrill}>
-        {drill && view(drill)}
+      <Sheet open={drill !== null && !wide} title={drill ? nameOf(drill) : ""} heading={false} wide onClose={closeDrill}>
+        {drill && !wide && view(drill)}
       </Sheet>
       <AccountSheet
         open={sheet}
