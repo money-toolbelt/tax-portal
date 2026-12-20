@@ -58,6 +58,8 @@ test.describe("on a wide screen", () => {
 
   test("the list beside the page moves between drill-downs, each a page of its own", async ({ page }) => {
     await page.goto("./");
+    // The engine has loaded, so each screen has its heading when it opens.
+    await expect(page.getByTestId("headline")).toBeVisible();
     const side = page.getByRole("navigation", { name: "Screens" });
     await side.getByRole("link", { name: "Gains" }).click();
     await expect(page.locator("#main").getByRole("heading", { name: "Gains", level: 1 })).toBeFocused();

@@ -499,9 +499,7 @@ h1:focus,
   box-shadow: var(--shadow-strong);
   pointer-events: none;
 }
-.toast:not(.toast-on) {
-  visibility: hidden;
-}
+
 .spin {
   animation: spin 0.9s linear infinite;
 }

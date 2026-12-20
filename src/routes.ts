@@ -1,6 +1,7 @@
 // The screens and their addresses (#/income). Four are tabs in the bar at
-// the bottom edge (the overview first); the rest are drill-downs that slide
-// up as a sheet over the tab they were opened from.
+// the bottom edge (the overview first); the rest are drill-downs: below
+// 900 px a sheet over the tab they were opened from, from 900 px a page of
+// their own.
 
 import { useCallback, useEffect, useState } from "react";
 
@@ -60,13 +61,16 @@ export function useScreen(): { screen: Screen; base: Tab } {
     let last = screenIn(location.hash);
     if (!isTab(last) && drillState()?.drillDepth === undefined) history.replaceState({ drillDepth: 0, direct: true }, "");
     let lastState = drillState();
+    // A direct chain's close lands back on its first entry, then makes it
+    // the tab's. On popstate, which the traversal always fires (a hashchange
+    // does not when that entry has the same address as the one left).
+    const landed = () => {
+      if (replaceWith === null) return;
+      const to = replaceWith;
+      replaceWith = null;
+      location.replace(to);
+    };
     const on = () => {
-      if (replaceWith !== null) {
-        const to = replaceWith;
-        replaceWith = null;
-        location.replace(to);
-        return;
-      }
       const s = screenIn(location.hash);
       // A new entry has no state yet; one gone back or forward to keeps its own.
       if (!isTab(s) && drillState()?.drillDepth === undefined) {
@@ -80,8 +84,12 @@ export function useScreen(): { screen: Screen; base: Tab } {
       setScreen(s);
       if (isTab(s)) setBase(s);
     };
+    addEventListener("popstate", landed);
     addEventListener("hashchange", on);
-    return () => removeEventListener("hashchange", on);
+    return () => {
+      removeEventListener("popstate", landed);
+      removeEventListener("hashchange", on);
+    };
   }, []);
   return { screen, base };
 }

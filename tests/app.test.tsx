@@ -157,6 +157,25 @@ describe("signed in", () => {
     expect(screen.getByText("The 2026 estimate is not in this build yet")).toBeTruthy();
   });
 
+  test("a good second read says so, and an ended sign-in does not pass for one", async () => {
+    vi.stubGlobal("fetch", fakeDrive().fetch);
+    const { unmount } = render(<App auth={auth(signedIn())} />);
+    await screen.findByText("The 2026 estimate is not in this build yet");
+    fireEvent.click(screen.getByRole("button", { name: /^Account/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Read my Drive again" }));
+    expect(await screen.findByText("Your Drive has been read again.")).toBeTruthy();
+    unmount();
+
+    vi.stubGlobal("fetch", fakeDrive().fetch);
+    render(<App auth={auth(signedIn())} />);
+    await screen.findByText("The 2026 estimate is not in this build yet");
+    vi.stubGlobal("fetch", fakeDrive({ status: [{ match: "/drive/v3/", code: 401 }] }).fetch);
+    fireEvent.click(screen.getByRole("button", { name: /^Account/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Read my Drive again" }));
+    expect(await screen.findByText(/sign-in has ended/i)).toBeTruthy();
+    expect(screen.queryByText("Your Drive has been read again.")).toBeNull();
+  });
+
   test("going to the demo and back does not read Drive again", async () => {
     const d = fakeDrive();
     vi.stubGlobal("fetch", d.fetch);
@@ -229,6 +248,17 @@ describe("the demo household's screens", () => {
     expect(within(tabs).getByRole("link", { name: "More" }).getAttribute("aria-current")).toBe("page");
     fireEvent.click(within(sheet).getByRole("button", { name: "Close" }));
     await waitFor(() => expect(location.hash).toBe("#/more"));
+  });
+
+  test("closing a drill-down opened from a direct link lands on its tab", async () => {
+    location.hash = "#/gains";
+    render(<App auth={auth({ kind: "signed-out", words: "" })} />);
+    await screen.findByRole("dialog", { name: "Gains" });
+    go("#/deductions");
+    const sheet = await screen.findByRole("dialog", { name: "Deductions" });
+    fireEvent.click(within(sheet).getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(location.hash).toBe("#/"));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: /Gains|Deductions/ })).toBeNull());
   });
 
   test("on a wide screen a drill-down is a page beside the list, not a sheet", async () => {

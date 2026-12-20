@@ -1,7 +1,8 @@
-// The page: the app bar, the tab under the address (with a drill-down sheet
-// over it when the address names one), and the navigation. Whose data it
-// shows is either the demo household (invented, bundled with the site) or the
-// signed-in person's own data root in Google Drive.
+// The page: the app bar, the navigation, and the screen the address names.
+// Below 900 px a drill-down is a sheet over its tab; from 900 px it is a page
+// of its own in the main column. Whose data it shows is either the demo
+// household (invented, bundled with the site) or the signed-in person's own
+// data root in Google Drive.
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Auth, AuthState } from "./auth/start";
@@ -99,6 +100,20 @@ export function App({ auth }: { auth: Auth }) {
     // moves the open drill-down between the sheet and the page.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [screen, base]);
+  // A window crossing 900 px moves an open drill-down between the sheet and
+  // the page; if focus was inside what went away, it goes to the heading.
+  const seenWide = useRef(wide);
+  useEffect(() => {
+    if (seenWide.current === wide) return;
+    seenWide.current = wide;
+    if (isTab(screen)) return;
+    requestAnimationFrame(() => {
+      if (!document.activeElement || document.activeElement === document.body) {
+        refocus.current = true;
+        setFocusTick((n) => n + 1);
+      }
+    });
+  }, [wide, screen]);
   useEffect(() => {
     if (!refocus.current) return;
     refocus.current = false;
@@ -127,18 +142,27 @@ export function App({ auth }: { auth: Auth }) {
   // Reading Drive again keeps the page as it is; a small note under the bar
   // says it is reading, and then that it is done (or the alert says it failed).
   const refreshing = source === "drive" && drive.kind === "ready" && !!drive.refreshing;
-  const failed = source === "drive" && drive.kind === "ready" && !!drive.refreshError;
+  // The data on screen is Drive's own, read without a failure.
+  const readOk = source === "drive" && drive.kind === "ready" && !drive.refreshing && !drive.refreshError;
   const [done, setDone] = useState(false);
   const wasRefreshing = useRef(false);
   useEffect(() => {
-    const finished = wasRefreshing.current && !refreshing && !failed;
-    wasRefreshing.current = refreshing;
+    if (refreshing) {
+      wasRefreshing.current = true;
+      return;
+    }
+    // Done only when that read ended with Drive's data on screen: not on a
+    // failure, an ended sign-in or a switch to the demo.
+    const finished = wasRefreshing.current && readOk;
+    wasRefreshing.current = false;
     if (!finished) return;
     setDone(true);
     const t = setTimeout(() => setDone(false), 3000);
     return () => clearTimeout(t);
-  }, [refreshing, failed]);
-  const refreshText = refreshing ? "Reading your Drive again…" : done ? "Your Drive has been read again." : "";
+  }, [refreshing, readOk]);
+  // `done` may outlive its timer when a new read starts; it shows only while
+  // the data on screen is a good read.
+  const refreshText = refreshing ? "Reading your Drive again…" : done && readOk ? "Your Drive has been read again." : "";
 
   const signInButton = (label: string, otherAccount = false) => (
     <button type="button" className="btn btn-primary" onClick={() => signIn(otherAccount)}>
@@ -253,7 +277,7 @@ export function App({ auth }: { auth: Auth }) {
       <AppBar state={state} account={account} onSignIn={() => signIn()} onAccount={() => setSheet(true)} />
       <PullToRefresh enabled={canReread && !refreshing} onRefresh={reread} />
       {/* Always there, so a change of its words is announced. */}
-      <p className={`toast${refreshText ? " toast-on" : ""}`} role="status">
+      <p className={refreshText ? "toast" : "sr-only"} role="status">
         {refreshText && (
           <>
             <Refresh size={16} className={refreshing ? "spin" : undefined} />

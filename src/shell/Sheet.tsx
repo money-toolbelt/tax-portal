@@ -1,8 +1,8 @@
-// A sheet over the page: it slides up from the bottom edge on a phone, with
-// a handle to drag it down, and is centred from 600 px. A native modal
-// dialog, so focus stays inside, Escape closes it, and closing hands focus
-// back to what opened it. (From 900 px the drill-downs are pages beside the
-// list instead: see App.)
+// A sheet over the page: it slides up from the bottom edge, with a handle to
+// drag it down; from 600 px a sheet other than a drill-down (`wide`) is
+// centred. A native modal dialog, so focus stays inside, Escape closes it,
+// and closing hands focus back to what opened it. (From 900 px the
+// drill-downs are pages beside the list instead: see App.)
 
 import { useCallback, useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { Close } from "./icons";
