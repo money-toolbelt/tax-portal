@@ -27,11 +27,6 @@ export function Overview({ estimate, workspace }: { estimate: EstimateState; wor
             <PaceChart est={est} />
             <Breakdown est={est} workspace={workspace} />
             <Warnings warnings={est.warnings} />
-            {estimate.kind === "ok" && estimate.precomputed && (
-              <p className="footnote">
-                The engine in this build does not compute estimates yet, so the demo shows one it computed ahead of time.
-              </p>
-            )}
           </>
         )}
       </WithEstimate>

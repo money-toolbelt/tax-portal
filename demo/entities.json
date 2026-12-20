@@ -14,7 +14,8 @@
       "name": "Sample Brokerage (invented)",
       "kind": "brokerage",
       "expected_forms": ["1099"],
-      "status": "active"
+      "status": "active",
+      "source_cli": "schw"
     },
     {
       "id": "demo-bank",

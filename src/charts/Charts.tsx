@@ -7,10 +7,10 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 
 const USD = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
-const usd = (n: number) => USD.format(n);
+export const usd = (n: number) => USD.format(n);
 
 /** Which point's tooltip shows: tap to pin, hover and focus to peek, Escape to hide. */
-function useTip(initial: number | null = null) {
+export function useTip(initial: number | null = null) {
   const [pinned, setPinned] = useState<number | null>(initial);
   const [peek, setPeek] = useState<number | null>(null);
   const shown = peek ?? pinned;
@@ -36,7 +36,7 @@ function useTip(initial: number | null = null) {
  * The chart's drawn width in CSS pixels, so the drawing is laid out for its
  * real size (text stays at its own size) instead of being scaled up or down.
  */
-function useWidth(fallback = 340) {
+export function useWidth(fallback = 340) {
   const ref = useRef<HTMLElement>(null);
   const [width, setWidth] = useState(fallback);
   useEffect(() => {
@@ -52,7 +52,7 @@ function useWidth(fallback = 340) {
   return [ref, width] as const;
 }
 
-function Tip({ x, children }: { x: number; children: ReactNode }) {
+export function Tip({ x, children }: { x: number; children: ReactNode }) {
   // x is a fraction of the width; the tip stays inside the chart's edges.
   const side = x < 0.3 ? "left" : x > 0.7 ? "right" : "center";
   return (

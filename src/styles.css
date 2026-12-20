@@ -42,6 +42,8 @@
   --neg-soft: #fdecec;
   --warn: #b45309;
   --warn-soft: #fdf3e6;
+  /* The second series in a chart beside the accent: 3:1 or more on the page. */
+  --series-2: #8a8a8a;
   --nav-bg: rgb(255 255 255 / 0.86);
   --scrim: rgb(0 0 0 / 0.36);
   --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.04);
@@ -90,6 +92,7 @@
     --neg-soft: #2c1414;
     --warn: #fbbf24;
     --warn-soft: #2a2110;
+    --series-2: #8c8c8c;
     --nav-bg: rgb(10 10 10 / 0.86);
     --scrim: rgb(0 0 0 / 0.6);
     --shadow-soft: none;
@@ -1607,4 +1610,167 @@ h1:focus,
     font-weight: 500;
     color: var(--muted);
   }
+}
+
+/* --- Gains by month ------------------------------------------------------ */
+
+.months {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.months-row {
+  position: relative;
+}
+.chart-zero {
+  stroke: var(--line-strong);
+  stroke-width: 1.5;
+}
+.bar-short,
+.key-short {
+  fill: var(--accent);
+  background: var(--accent);
+}
+.hatch-bg {
+  fill: var(--series-2);
+  opacity: 0.35;
+}
+.hatch-line {
+  fill: var(--series-2);
+}
+.bar-long {
+  stroke: var(--series-2);
+  stroke-width: 1;
+}
+.key-sq.key-long {
+  box-sizing: border-box;
+  border: 1px solid var(--series-2);
+  background: repeating-linear-gradient(
+    45deg,
+    var(--series-2) 0 1.5px,
+    color-mix(in srgb, var(--series-2) 35%, transparent) 1.5px 3px
+  );
+}
+.mark-wash {
+  fill: var(--warn);
+}
+.months-shade {
+  fill: var(--sunken);
+}
+/* 3:1 or more against the surface, so the dashes read at a glance. */
+.chart-zero-future {
+  stroke: var(--muted);
+  stroke-dasharray: 3 3;
+}
+.key-sq {
+  width: 10px;
+  height: 10px;
+  border: 0;
+  border-radius: 3px;
+}
+.key-wash {
+  width: 8px;
+  height: 8px;
+  border: 0;
+  background: var(--warn);
+  transform: rotate(45deg);
+  border-radius: 1px;
+}
+.chart-note {
+  margin: 0 0 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--sunken);
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+.chart-note b {
+  display: block;
+  color: var(--ink);
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+
+/* --- Sales by book and symbol: stacked rows on a phone, a table from 900 px */
+
+.sales-book + .sales-book {
+  margin-top: 20px;
+}
+.sales-book h3 {
+  margin: 0 0 4px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.sales-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.sales-item {
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.sales-item-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+.sales-item-head small {
+  font-weight: 400;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.sales-item dl {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 12px;
+  margin: 0;
+  font-size: 0.875rem;
+}
+.sales-item dt {
+  color: var(--muted);
+}
+.sales-item dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.sales-item-total .sales-item-head {
+  font-weight: 700;
+}
+.sales-item-total {
+  border-top-color: var(--line-strong);
+}
+.table .sales-term {
+  color: var(--muted);
+}
+.table td.num {
+  font-variant-numeric: tabular-nums;
+}
+.sales-zero {
+  color: var(--muted);
+}
+.sales-terms {
+  margin: 14px 0 0;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.sales-terms p {
+  margin: 4px 0 0;
+}
+.sales-table tbody th {
+  font-size: inherit;
+  font-weight: 500;
+  color: var(--ink);
+  border-top: 1px solid var(--line);
+}
+.sales-table tr.row-total th {
+  font-weight: 600;
+  border-top-color: var(--line-strong);
+}
+.sales-split {
+  font-size: 0.75rem;
 }

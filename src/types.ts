@@ -665,6 +665,49 @@ export interface WashTotals {
   pairs_affected?: number;
 }
 
+/** One month of the realized figure (`realized.by_month`): USD decimal
+ *  strings, zero for a month with no sale. § 1256 gains are already split
+ *  60/40 inside the month. */
+export interface RealizedMonth {
+  /** `YYYY-MM`. */
+  month: string;
+  short_term: string;
+  long_term: string;
+  /** Loss § 1091 disallowed on the month's sales. */
+  wash_disallowed: string;
+}
+
+/** What a set of sales came to, as Form 8949 reads it: USD decimal strings. */
+export interface SalesBlock {
+  proceeds: string;
+  /** What the shares cost, `loss_deferred` included. */
+  cost_basis: string;
+  gain: string;
+  wash_disallowed: string;
+  /** Loss disallowed on earlier sales and carried into these shares' basis. */
+  loss_deferred: string;
+}
+
+/** The § 1256 sales (Form 6781), with the 60/40 split of their gain. */
+export interface Section1256Sales extends SalesBlock {
+  short_term_gain: string;
+  long_term_gain: string;
+}
+
+/** A part of the year's sales by character. */
+export interface SalesByTerm {
+  short_term: SalesBlock;
+  long_term: SalesBlock;
+  section_1256: Section1256Sales | null;
+}
+
+/** One book's sales (`realized.breakdown`): its totals, then each symbol's. */
+export interface RealizedBook extends SalesByTerm {
+  book: string;
+  label: string;
+  symbols: (SalesByTerm & { symbol: string })[];
+}
+
 /** The realized engine's § 1091 block — the same shape in `tax estimate`
  *  (`realized.wash_sales`) and `tax export 8949` (`wash_sales`). */
 export interface WashSales extends WashTotals {
@@ -1373,6 +1416,12 @@ export interface Estimate {
     unresolved_option_lots?: number;
     wash_sales?: WashSales;
     section_1256?: Section1256;
+    /** The figure by month, January first: 12 entries that add up to
+     *  `short_term` and `long_term`. Absent from engines before it. */
+    by_month?: RealizedMonth[];
+    /** The figure by book and symbol; the books add up to it. Absent from
+     *  engines before it. */
+    breakdown?: RealizedBook[];
     skipped_invalid?: number;
     sign_violations?: number;
     /** The book ids the figure is computed from: one per provider, and one

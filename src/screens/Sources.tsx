@@ -121,9 +121,6 @@ export function Sources({ workspace, engine, estimate }: { workspace: Workspace;
               }
             />
             <Row label="Rust" value={__ENGINE_RUST__} />
-            {estimate?.kind === "ok" && estimate.precomputed && (
-              <Row label="Estimate" value="Computed ahead of time" hint="This build's engine does not compute estimates yet" />
-            )}
           </ul>
         </Section>
       )}

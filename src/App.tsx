@@ -8,7 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import type { Auth, AuthState } from "./auth/start";
 import { Skeleton, State } from "./components/ui";
 import { ViewBoundary } from "./components/ViewBoundary";
-import { demoFiles, demoMeta } from "./demo";
+import { DEMO_AS_OF, demoFiles, demoMeta } from "./demo";
 import type { FileMeta } from "./drive/root";
 import { useDataRoot } from "./drive/useDataRoot";
 import { useEngine, type EngineState } from "./engine/useEngine";
@@ -133,7 +133,7 @@ export function App({ auth }: { auth: Auth }) {
   const meta = source === "demo" ? demoMeta : drive.kind === "ready" ? drive.data.meta : null;
   const workspace = useMemo<Workspace | null>(() => (files && meta ? { source, files, meta } : null), [source, files, meta]);
   const estimate = useMemo<EstimateState | null>(
-    () => (workspace && engine.kind === "ready" ? computeEstimate(engine.engine, workspace.files, { demo: workspace.source === "demo" }) : null),
+    () => (workspace && engine.kind === "ready" ? computeEstimate(engine.engine, workspace.files, workspace.source === "demo" ? { asOf: DEMO_AS_OF } : {}) : null),
     [workspace, engine],
   );
 
