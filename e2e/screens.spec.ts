@@ -13,6 +13,7 @@ const SCREENS: { hash: string; heading: string | RegExp; figures: (string | RegE
   { hash: "#/deductions", heading: "Deductions", figures: ["$32,200", "$23,010"] },
   { hash: "#/year", heading: /^Tax year \d{4}$/, figures: ["Standard deduction", "Ordinary brackets"] },
   { hash: "#/sources", heading: "Sources", figures: ["entities.json", "estimates/2026-scenario.json", "Example Employer Inc. (invented)"] },
+  { hash: "#/documents", heading: "Documents", figures: ["7 documents", "W-2 Example Employer.pdf", "Sample Brokerage (invented) · 1099", "Inbox"] },
 ];
 
 for (const s of SCREENS) {
@@ -156,5 +157,18 @@ test("the account sheet, signed out", async ({ page }) => {
   await page.getByRole("button", { name: "Account and privacy" }).click();
   await expect(page.getByRole("dialog", { name: "Account and privacy" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Sign in with Google" })).toBeVisible();
+  await expectPhoneRules(page);
+});
+
+test("the demo's documents are current, grouped by year, and open nothing", async ({ page }) => {
+  await page.goto("./#/documents");
+  const sheet = page.getByRole("dialog", { name: "Documents" });
+  await expect(sheet.getByRole("heading", { name: "2026" })).toBeVisible();
+  await expect(sheet.getByText("current until Dec 20, 2026")).toBeVisible();
+  await expect(sheet.locator("[data-reason]")).toHaveCount(0);
+  // Invented documents are rows, not links to Drive.
+  await expect(sheet.locator('a[href*="drive.google.com"]')).toHaveCount(0);
+  const years = await sheet.locator(".doc-group h2").allInnerTexts();
+  expect(years.map((t) => t.split(" ")[0])).toEqual(["2026", "2025", "Inbox"]);
   await expectPhoneRules(page);
 });

@@ -1,0 +1,19 @@
+{
+  "schema": "tax-docs-index/v1",
+  "note": "Demo household: every document, id and name here is invented. In the demo they open nothing.",
+  "generated_at": "2026-12-13T09:00:00Z",
+  "max_age_hours": 168,
+  "stale_after": "2026-12-20T09:00:00Z",
+  "source": { "folder": "demoTaxDocsFolder" },
+  "attribution": { "entities_md5": "0123456789abcdef0123456789abcdef", "error": null },
+  "count": 7,
+  "documents": [
+    { "id": "demoDoc2025W2", "name": "W-2 Example Employer.pdf", "path": "2025/W-2 Example Employer.pdf", "year": 2025, "place": "year", "kind": "file", "link": "https://drive.google.com/open?id=demoDoc2025W2", "entities": ["example-employer"], "forms": ["W-2"] },
+    { "id": "demoDoc2025Brokerage1099", "name": "1099 Sample Brokerage.pdf", "path": "2025/1099 Sample Brokerage.pdf", "year": 2025, "place": "year", "kind": "file", "link": "https://drive.google.com/open?id=demoDoc2025Brokerage1099", "entities": ["sample-brokerage"], "forms": ["1099"] },
+    { "id": "demoDoc2025Bank1099Int", "name": "1099-INT Demo Bank.pdf", "path": "2025/1099-INT Demo Bank.pdf", "year": 2025, "place": "year", "kind": "file", "link": "https://drive.google.com/open?id=demoDoc2025Bank1099Int", "entities": ["demo-bank"], "forms": ["1099-INT"] },
+    { "id": "demoDoc2025Return", "name": "2025 return (sample).pdf", "path": "2025/return/2025 return (sample).pdf", "year": 2025, "place": "year", "kind": "file", "link": "https://drive.google.com/open?id=demoDoc2025Return", "entities": [], "forms": [] },
+    { "id": "demoDoc2026PaystubDec", "name": "Paystub December Example Employer.pdf", "path": "2026/paystubs/Paystub December Example Employer.pdf", "year": 2026, "place": "year", "kind": "file", "link": "https://drive.google.com/open?id=demoDoc2026PaystubDec", "entities": ["example-employer"], "forms": [] },
+    { "id": "demoDoc2026EstimateQ4", "name": "Q4 estimated payment receipt (sample).pdf", "path": "2026/Q4 estimated payment receipt (sample).pdf", "year": 2026, "place": "year", "kind": "file", "link": "https://drive.google.com/open?id=demoDoc2026EstimateQ4", "entities": [], "forms": [] },
+    { "id": "demoDocInboxScan", "name": "Scan from the demo printer.pdf", "path": "inbox/Scan from the demo printer.pdf", "year": null, "place": "inbox", "kind": "file", "link": "https://drive.google.com/open?id=demoDocInboxScan", "entities": [], "forms": [] }
+  ]
+}

@@ -1774,3 +1774,30 @@ h1:focus,
 .sales-split {
   font-size: 0.75rem;
 }
+
+/* Documents: an invented demo document is a row, not a link. */
+.doc-demo {
+  cursor: default;
+}
+.doc-demo:hover,
+.doc-demo:active {
+  background: transparent;
+}
+.callout-warn {
+  background: var(--warn-soft);
+  color: var(--ink);
+}
+.doc-stale {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 0.875rem;
+}
+.doc-stale svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--warn);
+}
+.doc-stale p {
+  flex: 1;
+}

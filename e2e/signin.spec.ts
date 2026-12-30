@@ -98,3 +98,22 @@ test.describe("with the service worker running", () => {
     }
   });
 });
+
+test("signed in, the documents link to Drive, and an index made with other entities says it may be out of date", async ({ page, context }) => {
+  await fakeGoogle(context);
+  await page.goto("./");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Account: pat.example@example.com" })).toBeVisible();
+  await page.goto("./#/documents");
+  const sheet = page.getByRole("dialog", { name: "Documents" });
+  await expect(sheet.getByText("Tax Docs, linked in Google Drive")).toBeVisible();
+  // The fake data root's index was attributed with another entities.json.
+  await expect(sheet.getByText("This list may be out of date.")).toBeVisible();
+  await expect(sheet.locator("[data-reason]")).toHaveAttribute("data-reason", "entities_changed");
+  await expect(sheet.getByText("taxc docs index").first()).toBeVisible();
+  const link = sheet.getByRole("link", { name: /W-2 Example Employer\.pdf/ });
+  await expect(link).toHaveAttribute("href", "https://drive.google.com/open?id=1demoDocW2000000000000000000000a");
+  await expect(link).toHaveAttribute("target", "_blank");
+  await expect(link).toHaveAttribute("rel", "noopener noreferrer");
+  await expectPhoneRules(page);
+});

@@ -132,6 +132,8 @@ export const Document = icon(
     <path d="M14 3v5h5" />
   </>,
 );
+export const Folder = icon(<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />);
+export const External = icon(<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />);
 export const Sigma = icon(<path d="M17 5H7l5 7-5 7h10" />);
 
 export const ICONS: Record<Screen, Icon> = {
@@ -142,5 +144,6 @@ export const ICONS: Record<Screen, Icon> = {
   deductions: Receipt,
   year: Calendar,
   sources: Stack,
+  documents: Folder,
   more: Dots,
 };

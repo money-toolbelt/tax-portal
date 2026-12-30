@@ -1,6 +1,14 @@
 {
   "files": [
     {
+      "id": "1demoDocsIndex0000000000000000a",
+      "name": "docs-index.json",
+      "mimeType": "application/json",
+      "md5Checksum": "22222222222222222222222222222222",
+      "size": "1194",
+      "modifiedTime": "2026-11-30T15:04:05.000Z"
+    },
+    {
       "id": "1demoReadme00000000000000000000a",
       "name": "README.md",
       "mimeType": "text/markdown",

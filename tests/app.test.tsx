@@ -213,6 +213,7 @@ describe("the demo household's screens", () => {
     ["#/deductions", "Deductions", "Itemized, line by line"],
     ["#/payments", "Payments", "Installment dates"],
     ["#/sources", "Sources", "Where the figures come from"],
+    ["#/documents", "Documents", "W-2 Example Employer.pdf"],
   ])("%s shows its screen", async (hash, title, text) => {
     location.hash = hash;
     render(<App auth={auth({ kind: "signed-out", words: "" })} />);

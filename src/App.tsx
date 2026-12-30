@@ -20,6 +20,7 @@ import { Income } from "./screens/Income";
 import { More } from "./screens/More";
 import { Overview } from "./screens/Overview";
 import { Payments } from "./screens/Payments";
+import { Documents } from "./screens/Documents";
 import { Sources } from "./screens/Sources";
 import { TaxYear } from "./screens/TaxYear";
 import { AccountSheet, AppBar, SampleBanner } from "./shell/AppBar";
@@ -366,6 +367,8 @@ function ScreenView({
   if (screen === "sources" && workspace) {
     return <Sources workspace={workspace} engine={engine.kind === "ready" ? engine.engine : null} estimate={estimate} />;
   }
+  // Nor do the documents: they come from the index, not the estimate.
+  if (screen === "documents" && workspace) return <Documents workspace={workspace} />;
   if (engine.kind === "error") {
     return (
       <State

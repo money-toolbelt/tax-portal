@@ -29,12 +29,16 @@ const DEMO_AGE_DAYS: Record<string, number> = {
 };
 const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
 
+/** The md5 Drive would give the demo's entities.json; the demo's docs index
+ *  was attributed with it, so the index reads as current. Invented. */
+export const DEMO_ENTITIES_MD5 = "0123456789abcdef0123456789abcdef";
+
 export const demoMeta: Record<string, FileMeta> = Object.fromEntries(
   Object.entries(demoFiles).map(([path, text]) => [
     path,
     {
       id: `demo:${path}`,
-      md5Checksum: null,
+      md5Checksum: path === "entities.json" ? DEMO_ENTITIES_MD5 : null,
       size: new TextEncoder().encode(text).length,
       modifiedTime: path in DEMO_AGE_DAYS ? daysAgo(DEMO_AGE_DAYS[path] as number) : null,
       mimeType: "application/json",

@@ -12,10 +12,10 @@ describe("readDataRoot", () => {
     const d = fakeDrive();
     const r = await readDataRoot(TOKEN, { fetch: d.fetch });
     expect(r.root).toEqual({ id: ROOT, name: "Tax workspace" });
-    expect(Object.keys(r.files)).toEqual(["entities.json", "estimates/2026-scenario.json"]);
+    expect(Object.keys(r.files)).toEqual(["docs-index.json", "entities.json", "estimates/2026-scenario.json"]);
     expect(r.files["estimates/2026-scenario.json"]).toBe(fixture("media/1demoScenario2026000000000000a.json"));
     expect(JSON.parse(r.files["entities.json"] as string).schema).toBe("tax-entities/v1");
-    expect(Object.keys(r.meta)).toEqual(["2026/notes.md", "README.md", "entities.json", "estimates/2026-scenario.json"]);
+    expect(Object.keys(r.meta)).toEqual(["2026/notes.md", "README.md", "docs-index.json", "entities.json", "estimates/2026-scenario.json"]);
     expect(r.meta["estimates/2026-scenario.json"]).toEqual({
       id: "1demoScenario2026000000000000a",
       md5Checksum: "f0e1d2c3b4a5968778695a4b3c2d1e0f",
@@ -103,7 +103,7 @@ describe("busy, slow and abandoned requests", () => {
     const d = fakeDrive();
     const flaky: typeof d.fetch = (url, init) => (++n <= 2 ? Promise.resolve(new Response("{}", { status: n === 1 ? 429 : 503 })) : d.fetch(url, init));
     const r = await readDataRoot(TOKEN, { fetch: flaky, sleep: noWait });
-    expect(Object.keys(r.files)).toHaveLength(2);
+    expect(Object.keys(r.files)).toHaveLength(3);
   });
 
   test("a 403 that says the rate limit was hit is retried like a 429", async () => {
@@ -112,7 +112,7 @@ describe("busy, slow and abandoned requests", () => {
     const limited: typeof d.fetch = (url, init) =>
       ++n === 1 ? Promise.resolve(new Response(fixture("error-403-rate.json"), { status: 403 })) : d.fetch(url, init);
     const r = await readDataRoot(TOKEN, { fetch: limited, sleep: noWait });
-    expect(Object.keys(r.files)).toHaveLength(2);
+    expect(Object.keys(r.files)).toHaveLength(3);
   });
 
   test("retries are bounded: a Drive that stays busy is an error", async () => {
