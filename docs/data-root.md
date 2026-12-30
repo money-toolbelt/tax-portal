@@ -78,6 +78,31 @@ The files under the root follow the predecessor's data contract: entities,
 and the per-year folders. Each file names its own `schema`. The demo
 household in `demo/` is a small, invented example of the layout.
 
+## The documents index
+
+`docs-index.json` (`tax-docs-index/v1`) is written by `taxc docs index` and
+lists each document of Tax Docs with its Drive id, path, year, place
+(`year`, `inbox` or `other`), the entities that claim it and the forms its
+name carries. The Documents screen (`src/docs/index.ts`,
+`src/screens/Documents.tsx`) groups the documents by year, then the inbox,
+then the rest. Each one opens in Google Drive in a new tab, at a link made
+from its id (`https://drive.google.com/open?id=<id>`), never from a URL in the
+file. The portal never reads a document's bytes.
+
+The index is out of date when any of these holds, checked in this order.
+This is taxc's own rule (`stale_reason` in tax-collector's `src/docs.rs`):
+
+| Reason | When |
+|---|---|
+| `unattributed` | It has no `attribution` object |
+| `attribution_failed` | `attribution.error` is not null |
+| `entities_changed` | `attribution.entities_md5` is not Drive's `md5Checksum` of the data root's `entities.json` now; null against a file, or a value against no file, also differs |
+| `expired` | Now is past `stale_after`, or `stale_after` is not `YYYY-MM-DDTHH:MM:SSZ` |
+
+When it is out of date, the screen says why and that `taxc docs index`
+refreshes it. The demo household's index is read as of the demo's own day,
+so it reads as current.
+
 ## Writing (later phases)
 
 A write from the portal confirms before it writes. It re-reads the file's

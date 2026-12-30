@@ -25,7 +25,7 @@ interface Entity {
   status?: string;
 }
 
-function entitiesIn(files: Record<string, string>): Entity[] | null {
+export function entitiesIn(files: Record<string, string>): Entity[] | null {
   const text = files["entities.json"];
   if (text === undefined) return null;
   try {

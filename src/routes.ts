@@ -14,6 +14,7 @@ export const SCREENS = [
   { id: "deductions", name: "Deductions", kind: "sheet" },
   { id: "year", name: "Tax year", kind: "sheet" },
   { id: "sources", name: "Sources", kind: "sheet" },
+  { id: "documents", name: "Documents", kind: "sheet" },
 ] as const;
 
 export type Screen = (typeof SCREENS)[number]["id"];

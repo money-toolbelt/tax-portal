@@ -9,6 +9,7 @@ const HINTS: Record<string, string> = {
   deductions: "Standard, itemized and credits",
   year: "Rates, brackets and limits",
   sources: "Files and how fresh they are",
+  documents: "Tax Docs, each opening in Drive",
 };
 
 export function More({ onAccount }: { onAccount: () => void }) {
