@@ -1488,20 +1488,20 @@ h1:focus,
 .sheet-spacer {
   flex: 1;
 }
-/* A drill-down has its own heading: the bar shrinks to the handle, and the
-   close button floats at the top right over the screen's heading. */
+/* A drill-down has its own heading below the bar: the bar holds only the
+   handle and the close button, and stays opaque at the top, so rows scroll
+   behind it rather than under the button. */
 .sheet-head:has(.sheet-spacer) {
-  height: 20px;
+  height: 56px;
   padding: 0;
 }
 .sheet-head:has(.sheet-spacer) .icon-btn {
   position: absolute;
-  top: 12px;
+  top: 6px;
   right: 10px;
 }
 .sheet-wide .sheet-body .page-head {
-  padding-top: 8px;
-  padding-right: 48px;
+  padding-top: 0;
 }
 .sheet-head .icon-btn {
   background: var(--sunken);
