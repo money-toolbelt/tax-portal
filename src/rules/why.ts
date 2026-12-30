@@ -4,7 +4,7 @@
 
 import { day, dollars, num } from "../estimate/summary";
 import { fromW2 } from "../estimate/provenance";
-import type { Estimate, FigureTrail, Money, RealizedBook, RealizedSplit, WashSales } from "../types";
+import type { Estimate, FigureTrail, Money, RealizedBook, RealizedSplit, WageLine, WashSales } from "../types";
 
 type PassiveLoss = NonNullable<NonNullable<Estimate["income"]>["passive"]>;
 
@@ -147,4 +147,64 @@ export function passiveWhy(p: PassiveLoss): string {
     );
   }
   return "The rental made money, so the limit takes nothing; a profit is passive income that frees suspended losses.";
+}
+
+/** Whose a wage line is, in words: nothing for the household's own figures,
+ *  else the scenario's name for the spouse. */
+export function earnerLabel(earner: WageLine["earner"]): string | undefined {
+  if (earner === "spouse_a") return "Spouse A";
+  if (earner === "spouse_b") return "Spouse B";
+  return undefined;
+}
+
+/** A wage line's title: the employer the registry names for it, or what is
+ *  known when none is named (never a guess). */
+export function wageLineTitle(line: WageLine): string {
+  if (line.employer) return line.employer;
+  return line.source === "unlinked" ? "Another employer, entered by hand" : "Employer not named";
+}
+
+/** Why a wage line's figures are what they are: where they came from, in
+ *  the words `wagesSource` uses for the total. */
+export function wageLineWhy(line: WageLine): string {
+  if (line.source === "unlinked") {
+    return (
+      "Entered by hand for an employer no pull reaches (the scenario's unlinked wages). " +
+      "That W-2's box 1 and box 2 replace them once it arrives."
+    );
+  }
+  const named = line.employer
+    ? `${line.employer} is named because the payroll feed these came from is linked to it in entities.json. `
+    : "No employer is named: the figures were not pulled from a payroll feed an entity links. ";
+  return named + wagesSource(line.wages_trail).text;
+}
+
+/** The expense lines a property card lists, in Schedule E's order, as the
+ *  engine names them. Rents and depreciation are shown on their own; a line
+ *  the engine adds later shows under its own name after these. */
+export const RENTAL_EXPENSE_LINES: [key: string, label: string][] = [
+  ["insurance", "Insurance"],
+  ["management", "Management fees"],
+  ["mortgage_interest", "Mortgage interest"],
+  ["mortgage_insurance", "Mortgage insurance"],
+  ["repairs", "Repairs"],
+  ["maintenance", "Cleaning and maintenance"],
+  ["property_tax", "Property tax"],
+  ["hoa", "HOA dues"],
+  ["other", "Other"],
+];
+
+/** A property's non-zero expense lines, depreciation excepted, labelled. */
+export function rentalExpenses(lines: Record<string, Money>): { key: string; label: string; amount: Money }[] {
+  const known = new Map(RENTAL_EXPENSE_LINES);
+  const keys = [
+    ...RENTAL_EXPENSE_LINES.map(([k]) => k),
+    ...Object.keys(lines)
+      .filter((k) => !known.has(k) && k !== "rents" && k !== "depreciation")
+      .sort(),
+  ];
+  return keys.flatMap((k) => {
+    const amount = lines[k];
+    return amount && (num(amount) ?? 0) !== 0 ? [{ key: k, label: known.get(k) ?? k.replace(/_/g, " "), amount }] : [];
+  });
 }

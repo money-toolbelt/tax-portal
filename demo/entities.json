@@ -5,6 +5,7 @@
       "id": "example-employer",
       "name": "Example Employer Inc. (invented)",
       "kind": "employer",
+      "source_cli": "demo-payroll",
       "expected_forms": [
         "W-2"
       ],

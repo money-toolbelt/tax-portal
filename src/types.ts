@@ -1007,6 +1007,13 @@ export interface Estimate {
     ordinary_dividends?: Money;
     qualified_dividends?: Money;
     schedule_e_net?: Money;
+    /** Each rental worksheet: its Schedule E lines, depreciation and net
+     *  (before the passive loss limit). They sum to `schedule_e_net`. */
+    rental?: RentalLine[];
+    /** Added in tax-engine: box-1 wages and box-2 withholding line by line,
+     *  per earner and kind of source. They sum to `wages` and
+     *  `payments.federal_withholding_ytd`. Absent from an older engine. */
+    wages_by_source?: WageLine[];
     capital?: {
       net_total?: Money;
       short_term_gains?: Money;
@@ -1908,6 +1915,43 @@ export interface SourceEntry extends HistoryEntry {
 
 /** One figure's trail as `tax estimate --json` → `provenance[path]` carries
  *  it (see docs/estimation.md "Figure provenance"). Discriminated on `kind`. */
+/** One line of `income.wages_by_source`. */
+export interface WageLine {
+  /** Dotted: `wages.payroll`, `wages.spouse_b.unlinked`. */
+  id: string;
+  /** `null` for the household's own figures, else the `filing_split` spouse. */
+  earner: "spouse_a" | "spouse_b" | null;
+  /** `payroll`: filled by a pull. `unlinked`: entered by hand for an employer
+   *  no pull reaches. */
+  source: "payroll" | "unlinked";
+  /** Named only when the wages were pulled and an entity links the provider. */
+  employer: string | null;
+  entity_id: string | null;
+  wages: Money;
+  federal_withholding: Money;
+  wages_path: string;
+  withholding_path: string;
+  wages_trail?: FigureTrail;
+  withholding_trail?: FigureTrail;
+  citation?: { text: string; url?: string }[];
+}
+
+/** One rental worksheet in `income.rental`. */
+export interface RentalLine {
+  property: string;
+  /** Schedule E lines as the engine names them (`rents`, `mortgage_interest`,
+   *  `depreciation`, …). */
+  lines: Record<string, Money>;
+  expenses: Money;
+  net: Money;
+  depreciation?: {
+    source?: string;
+    computed_full_year?: Money | null;
+    computed_allowed?: Money | null;
+    accumulated?: Money | null;
+  } | null;
+}
+
 export type FigureTrail =
   | ({ kind: "sourced" } & SourceEntry)
   | ({ kind: "sourced-stale"; live_value: string } & SourceEntry)

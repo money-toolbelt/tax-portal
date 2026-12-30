@@ -4,9 +4,11 @@
   "filing_status": "mfj",
   "note": "Demo household (invented): Avery and Jordan Example. Every figure is a round, made-up number.",
 
-  "wages": "180000",
-  "federal_withholding_ytd": "20000",
+  "wages": "140000",
+  "federal_withholding_ytd": "16000",
   "planned_additional_withholding": "2000",
+  "unlinked_wages": "40000",
+  "unlinked_federal_withholding_ytd": "4000",
 
   "short_term_gains": "6000",
   "long_term_gains": "10000",
@@ -36,6 +38,10 @@
 
   "dependents_ctc": 2,
   "prior_year": { "total_tax": "22000", "agi": "170000" },
+  "pulled": {
+    "wages": { "provider": "demo-payroll", "as_of": "2026-12-12" },
+    "federal_withholding_ytd": { "provider": "demo-payroll", "as_of": "2026-12-12" }
+  },
   "estimated_payments": [
     { "date": "2026-04-15", "amount": "1000" },
     { "date": "2026-06-15", "amount": "1000" }

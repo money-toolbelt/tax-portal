@@ -1,6 +1,5 @@
-// Rental: the Schedule E result and what the passive activity loss limit
-// does with it, each rule with its guidance. The estimate carries the net
-// result, not each property's lines; their trails show where they came from.
+// Rental: the Schedule E result, each property's lines, and what the passive
+// activity loss limit does with it, each rule with its guidance.
 
 import { RuleTip } from "../components/RuleTip";
 import type { TrailCtx } from "../components/overview/FigureTrailTip";
@@ -13,7 +12,7 @@ import { dollars, num } from "../estimate/summary";
 import { RULES } from "../rules/catalog";
 import { Building } from "../shell/icons";
 import { PATHS, rentalPaths } from "../estimate/paths";
-import { passiveWhy } from "../rules/why";
+import { passiveWhy, rentalExpenses } from "../rules/why";
 import type { Estimate } from "../types";
 import { asOfLine, PageHead, WithEstimate } from "./common";
 
@@ -40,6 +39,7 @@ export function Rental({ estimate }: { estimate: EstimateState }) {
                 </section>
                 <SaleNote est={est} />
                 <ScheduleECard est={est} trails={trails} />
+                <PropertyCards est={est} trails={trails} />
                 <PassiveCard est={est} trails={trails} />
               </>
             ) : (
@@ -73,21 +73,95 @@ function ScheduleECard({ est, trails }: { est: Estimate; trails: TrailCtx }) {
           }
           value={dollars(est.income?.schedule_e_net)}
         />
-        <Row
-          label="Depreciation"
-          hint="In the expenses above"
-          extra={
-            <RuleTip
-              rule={RULES.rentalDepreciation}
-              why="Each worksheet's depreciation is one of its expenses: entered by hand, or worked out from the recorded assets."
-              paths={paths.depreciation}
-              trails={trails}
-            />
-          }
-          value="Included"
-        />
+        {!est.income?.rental?.length && (
+          <Row
+            label="Depreciation"
+            hint="In the expenses above"
+            extra={
+              <RuleTip
+                rule={RULES.rentalDepreciation}
+                why="Each worksheet's depreciation is one of its expenses: entered by hand, or worked out from the recorded assets."
+                paths={paths.depreciation}
+                trails={trails}
+              />
+            }
+            value="Included"
+          />
+        )}
       </ul>
     </Section>
+  );
+}
+
+/** One card per rental worksheet: its rents, expense lines, depreciation
+ *  and net, before the passive loss limit. */
+function PropertyCards({ est, trails }: { est: Estimate; trails: TrailCtx }) {
+  const rentals = est.income?.rental ?? [];
+  const { all, depreciation } = rentalPaths(est.provenance);
+  return (
+    <>
+      {rentals.map((r, i) => {
+        const of = (ps: string[]) => ps.filter((p) => p.startsWith(`schedule_e.${i}.`));
+        const dep = r.lines.depreciation;
+        const computed = r.depreciation?.source === "computed";
+        return (
+          <Section key={`${i}-${r.property}`} title={r.property} subtitle="Schedule E, before the passive loss limit">
+            <ul className="rows" aria-label={`Schedule E for ${r.property}`} data-testid="rental-property">
+              <Row
+                label="Rents received"
+                hint="Line 3"
+                extra={
+                  <RuleTip
+                    rule={RULES.rentalNet}
+                    why={`${dollars(r.lines.rents)} of rent for the year.`}
+                    paths={of([`schedule_e.${i}.rents`])}
+                    trails={trails}
+                  />
+                }
+                value={dollars(r.lines.rents)}
+              />
+              {rentalExpenses(r.lines).map((e) => (
+                <Row key={e.key} label={e.label} value={dollars(e.amount)} />
+              ))}
+              {dep && (num(dep) ?? 0) !== 0 && (
+                <Row
+                  label="Depreciation"
+                  hint="Line 18"
+                  extra={
+                    <RuleTip
+                      rule={RULES.rentalDepreciation}
+                      why={
+                        computed
+                          ? `${dollars(dep)} worked out from the recorded assets${r.depreciation?.accumulated ? `; ${dollars(r.depreciation.accumulated)} taken so far, this year included` : ""}.`
+                          : `${dollars(dep)}, entered in the worksheet.`
+                      }
+                      paths={of(depreciation)}
+                      trails={trails}
+                    />
+                  }
+                  value={dollars(dep)}
+                />
+              )}
+              <Row label="Total expenses" value={dollars(r.expenses)} />
+              <Row
+                total
+                label="Net"
+                hint={(num(r.net) ?? 0) < 0 ? "A loss" : undefined}
+                extra={
+                  <RuleTip
+                    rule={RULES.rentalNet}
+                    why={`${dollars(r.lines.rents)} of rent less ${dollars(r.expenses)} of expenses.`}
+                    paths={of(all)}
+                    trails={trails}
+                  />
+                }
+                value={dollars(r.net)}
+              />
+            </ul>
+          </Section>
+        );
+      })}
+    </>
   );
 }
 
