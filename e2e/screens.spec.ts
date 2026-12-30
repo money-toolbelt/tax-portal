@@ -205,6 +205,7 @@ test("wages show each W-2 line and rental each property's Schedule E, each with 
   await lines.first().getByRole("button", { name: "About Wages (W-2 box 1), Example Employer Inc. (invented)" }).click();
   await expect(page.locator(".infotip-pop-open")).toContainText("is named because the payroll feed");
   await expectPhoneRules(page);
+  await expect(wages.getByTestId("ss-wages")).toContainText("$180,000");
 
   await page.goto("./#/rental");
   const rental = page.getByRole("dialog", { name: "Rental" });

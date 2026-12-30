@@ -52,6 +52,14 @@ export const RULES = {
       "(Form 1040 line 25a), whenever in the year it was withheld.",
     cites: [usc("3402"), usc("31", "IRC § 31(a)"), W2],
   },
+  socialSecurityWages: {
+    title: "Social Security wages (W-2 boxes 3 and 7)",
+    what:
+      "Pay subject to Social Security tax: box 3 wages plus box 7 tips, from every W-2. Usually more than box 1, " +
+      "since 401(k) deferrals still count. On Schedule SE line 8a they use up the year's wage base before " +
+      "self-employment income does.",
+    cites: [usc("3121", "IRC § 3121(a)"), usc("1402", "IRC § 1402(b)"), W2, irs("schedule-se-form-1040", "Schedule SE (Form 1040)")],
+  },
   dependentCare: {
     title: "Dependent care benefits (W-2 box 10)",
     what:

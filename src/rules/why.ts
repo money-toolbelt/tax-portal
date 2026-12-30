@@ -10,6 +10,7 @@ import type {
   Money,
   RealizedBook,
   RealizedSplit,
+  SocialSecurityWages,
   WageLine,
   WashSales,
 } from "../types";
@@ -159,10 +160,18 @@ export function passiveWhy(p: PassiveLoss): string {
 
 /** Whose a wage line is, in words: nothing for the household's own figures,
  *  else the scenario's name for the spouse. */
-export function earnerLabel(earner: WageLine["earner"]): string | undefined {
+export function earnerLabel(earner: WageLine["earner"] | "spouse"): string | undefined {
   if (earner === "spouse_a") return "Spouse A";
   if (earner === "spouse_b") return "Spouse B";
+  if (earner === "spouse") return "Spouse";
   return undefined;
+}
+
+/** Why an earner's Social Security wages row reads what it does. */
+export function ssWagesWhy(e: SocialSecurityWages): string {
+  return e.social_security_wages
+    ? `${dollars(e.social_security_wages)} recorded across every W-2, as ${e.path}.`
+    : `Not recorded. Enter boxes 3 and 7 of every W-2, summed, as ${e.path}; until then Schedule SE assumes them for a business owner.`;
 }
 
 /** A wage line's title: the employer the registry names for it, or what is
