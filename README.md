@@ -36,8 +36,9 @@ worker): add it to the home screen from Safari or Chrome.
   start-up costs, equipment and the Form 4562 section 179 limits, with the
   engine's own explanation and citation for every rule it applied. A
   business not begun yet says so, with its start-up costs waiting for the
-  year it begins. Self-employment tax and the QBI deduction read "not
-  computed yet" until the engine works them out. Rental shows the Schedule E result, a card per
+  year it begins. Then Schedule SE for each person and the
+  household's QBI deduction (Form 8995), each with the engine's rule, and a
+  note where Social Security wages (W-2 boxes 3 and 7) were assumed. Rental shows the Schedule E result, a card per
   property (rents, each expense line, depreciation, net) and the passive
   loss limit.
   Every rule has an "i" tip: what the rule is, why the figure is what it is,
