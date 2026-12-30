@@ -17,15 +17,12 @@ import { employersOf, entitiesIn } from "../src/estimate/registry";
 import {
   bookWashTotal,
   due1099B,
-  assetRule,
   distinctNames,
   earnerLabel,
   passiveWhy,
   rentalExpenses,
-  scheduleCLine,
   splitSharesAfter,
   splitWhy,
-  ssWagesAssumedNote,
   stillEstimated,
   wageLineName,
   wageLineTitle,
@@ -33,6 +30,7 @@ import {
   wagesSource,
   washWhy,
 } from "../src/rules/why";
+import { assetRule, scheduleCLine, ssWagesAssumedNote } from "../src/rules/business";
 import { Gains } from "../src/screens/Gains";
 import { kindsOf } from "../src/screens/Income";
 import { Rental } from "../src/screens/Rental";
@@ -369,10 +367,20 @@ describe("small business", () => {
       "Line 99",
     ]);
     const m = (amount: string) => ({ amount, currency: "USD" });
-    const asset = { item: "x", business_cost: m("1.00"), placed_in_service: null, deduction: m("1.00") };
-    expect(assetRule({ ...asset, section_179_allowed: m("1.00") })).toBe("sec179");
-    expect(assetRule({ ...asset, section_179_allowed: m("0.00"), bonus: m("1.00") })).toBe("bonus");
-    expect(assetRule(asset)).toBe("macrs.gds");
+    const listed = ["equipment.placed_in_service", "sec179", "bonus", "macrs.gds"];
+    const all = new Set(listed);
+    const asset = { item: "x", business_cost: m("1.00"), placed_in_service: null, deduction: m("1.00"), rules: listed };
+    expect(assetRule({ ...asset, section_179_allowed: m("1.00") }, all)).toBe("sec179");
+    expect(assetRule({ ...asset, section_179_allowed: m("0.00"), bonus: m("1.00") }, all)).toBe("bonus");
+    expect(assetRule({ ...asset, depreciation: m("1.00") }, all)).toBe("macrs.gds");
+    // Nothing deducted yet, or a rule the portal does not know: the first the engine listed.
+    expect(assetRule(asset, all)).toBe("equipment.placed_in_service");
+    expect(assetRule({ ...asset, rules: ["renamed.rule"] }, new Set(["renamed.rule"]))).toBe("renamed.rule");
+    expect(assetRule({ ...asset, rules: undefined }, all)).toBeUndefined();
+    // The demo's laptop, against the rules the engine actually sent.
+    const studio = est.business![0]!;
+    const applied = new Set(studio.rules!.map((r) => r.id));
+    expect(assetRule(studio.assets![0]!, applied)).toBe("sec179");
     expect(ssWagesAssumedNote("taxpayer")).toBe(
       "Taxpayer: Social Security wages were assumed to be $0. Enter W-2 boxes 3 and 7 (social_security_wages) to make the wage-base cap exact.",
     );

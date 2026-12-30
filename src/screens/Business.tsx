@@ -15,7 +15,8 @@ import "../components/overview/overview.css";
 import type { EstimateState } from "../estimate/compute";
 import { day, dollars, num } from "../estimate/summary";
 import { BUSINESS_RULES, RULES, type Rule } from "../rules/catalog";
-import { assetRule, businessSubtitle, distinctNames, scheduleCLine, seOwner, ssWagesAssumedNote, startupWhy } from "../rules/why";
+import { assetRule, businessSubtitle, scheduleCLine, seOwner, ssWagesAssumedNote, startupWhy } from "../rules/business";
+import { distinctNames } from "../rules/why";
 import type { BusinessRule, Estimate, ScheduleCBusiness } from "../types";
 import { asOfLine, PageHead, WithEstimate } from "./common";
 
@@ -84,13 +85,13 @@ const engineRule = (r: BusinessRule): Pick<Rule, "title" | "what" | "cites"> => 
   cites: r.citation,
 });
 
-type Tip = (id: string, why?: string) => ReactNode;
+type Tip = (id: string | undefined, why?: string) => ReactNode;
 
 function BusinessCards({ b, name, trails }: { b: ScheduleCBusiness; name: string; trails: TrailCtx }) {
   const rules = new Map((b.rules ?? []).map((r) => [r.id, r]));
   // The engine's own rule, when it applied it to this business.
   const tip: Tip = (id, why) => {
-    const r = rules.get(id);
+    const r = id === undefined ? undefined : rules.get(id);
     return r ? (
       <RuleTip rule={engineRule(r)} why={why} paths={r.figures ?? []} trails={trails} context={name} />
     ) : undefined;
@@ -159,6 +160,7 @@ function StartupCard({ b, name, tip }: { b: ScheduleCBusiness; name: string; tip
 
 function EquipmentCard({ b, name, tip }: { b: ScheduleCBusiness; name: string; tip: Tip }) {
   const assets = b.assets ?? [];
+  const applied = new Set((b.rules ?? []).map((r) => r.id));
   if (assets.length === 0) return null;
   const labels = distinctNames(assets.map((a) => a.item || a.description || "Equipment"));
   return (
@@ -170,7 +172,7 @@ function EquipmentCard({ b, name, tip }: { b: ScheduleCBusiness; name: string; t
             label={labels[i]!}
             hint={a.placed_in_service ? `In service ${day(a.placed_in_service)}` : "Not in service yet"}
             extra={tip(
-              assetRule(a),
+              assetRule(a, applied),
               `${dollars(a.business_cost)} of business cost; ${dollars(a.deduction)} deducted this year.`,
             )}
             value={dollars(a.deduction)}
