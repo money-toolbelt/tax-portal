@@ -8,6 +8,7 @@ import { Section } from "../components/overview/ui";
 import "../components/overview/overview.css";
 import type { EstimateState } from "../estimate/compute";
 import { dollars, num } from "../estimate/summary";
+import { stillEstimated } from "../rules/why";
 import type { Estimate } from "../types";
 import { href, type Screen } from "../routes";
 import { ChevronRight, ICONS } from "../shell/icons";
@@ -42,7 +43,7 @@ export function Income({ estimate }: { estimate: EstimateState }) {
 /** The kinds of income, each a section of its own with its rules. */
 export function kindsOf(est: Estimate): { id: Screen; name: string; value: string; hint: string }[] {
   const c = est.income?.capital;
-  const before1099B = (est.as_of ?? "") < `${est.tax_year + 1}-02-15`;
+  const before1099B = stillEstimated(est).before;
   const business = est.business ?? [];
   const rental = est.income?.schedule_e_net;
   return [

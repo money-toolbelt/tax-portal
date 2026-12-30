@@ -1509,8 +1509,10 @@ export interface Estimate {
         | null;
     }[];
   };
-  /** Schedule C, one entry per business. No engine sends it yet: this is
-   *  the shape the small-business section reads once one does. */
+  /** Schedule C, one entry per business. Provisional: no engine sends it
+   *  yet. This is the shape the small-business section reads once one does,
+   *  proposed in https://github.com/money-toolbelt/tax-engine/issues/24; the
+   *  engine's schema, once it lands, is what this follows. */
   business?: ScheduleCBusiness[];
   /** Provenance stamped by `tax pull`: which provider each figure came from and
    *  the date it was pulled, so the UI can show how stale the inputs are. Keyed
@@ -2103,9 +2105,9 @@ export interface NoteDecideResult {
   note?: string | null;
 }
 
-/** One rule a business's figures follow, explained by the engine that
- *  applied it: what it is and why the figure is what it is, in plain words,
- *  and its citation. */
+/** Provisional (tax-engine#24): one rule a business's figures follow,
+ *  explained by the engine that applied it: what it is and why the figure
+ *  is what it is, in plain words, and its citation. */
 export interface BusinessRule {
   /** A stable id: `startup-costs`, `section-179`, `se-tax`. */
   id: string;
@@ -2120,7 +2122,7 @@ export interface BusinessRule {
   figures?: string[];
 }
 
-/** One business on Schedule C (`business[]`). */
+/** Provisional (tax-engine#24): one business on Schedule C (`business[]`). */
 export interface ScheduleCBusiness {
   id?: string;
   name: string;

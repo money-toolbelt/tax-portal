@@ -11,61 +11,18 @@ import "../components/overview/overview.css";
 import type { EstimateState } from "../estimate/compute";
 import { day, dollars, num } from "../estimate/summary";
 import { RULES } from "../rules/catalog";
-import type { Estimate, FigureTrail } from "../types";
+import { PATHS } from "../estimate/paths";
+import type { Employer } from "../estimate/registry";
+import { wagesSource } from "../rules/why";
+import type { Estimate } from "../types";
 import { asOfLine, PageHead, WithEstimate } from "./common";
 
-export interface Employer {
-  name: string;
-  status?: string;
-}
-
-/** The registry's employers, from entities.json's text: none when it is
- *  missing or does not read. */
-export function employersIn(entitiesText?: string): Employer[] {
-  if (!entitiesText) return [];
-  try {
-    const v = JSON.parse(entitiesText) as { entities?: { name?: unknown; kind?: unknown; status?: unknown }[] };
-    return (v.entities ?? [])
-      .filter((e) => e.kind === "employer" && typeof e.name === "string")
-      .map((e) => ({ name: e.name as string, status: typeof e.status === "string" ? e.status : undefined }));
-  } catch {
-    return [];
-  }
-}
-
-/** Where the wages figure came from, as one sentence. */
-export function wagesSource(trail: FigureTrail | undefined): { fromW2: boolean; text: string } {
-  if (
-    trail &&
-    (trail.kind === "sourced" || trail.kind === "sourced-stale") &&
-    /w-?2/i.test(`${trail.source.kind} ${trail.source.ref}`)
-  ) {
-    return {
-      fromW2: true,
-      text: "Straight from the W-2s: box 1 and box 2 are what the return uses, so nothing here is estimated.",
-    };
-  }
-  if (trail?.kind === "pulled") {
-    return {
-      fromW2: false,
-      text:
-        `From paystubs (${trail.provider ?? "the payroll feed"}, as of ${trail.as_of ?? "the last pull"}), projected to the year end. ` +
-        "Once the W-2s arrive, their box 1 and box 2 replace these and nothing is estimated.",
-    };
-  }
-  return {
-    fromW2: false,
-    text: "Entered in the scenario. The W-2s' box 1 and box 2 are what the return uses; once they are in, nothing here is estimated.",
-  };
-}
-
-export function Wages({ estimate, entitiesText }: { estimate: EstimateState; entitiesText?: string }) {
-  const employers = employersIn(entitiesText);
+export function Wages({ estimate, employers }: { estimate: EstimateState; employers: Employer[] }) {
   return (
     <WithEstimate estimate={estimate}>
       {(est) => {
         const trails: TrailCtx = { provenance: est.provenance, decisions: undefined, focus: null };
-        const source = wagesSource(est.provenance?.wages);
+        const source = wagesSource(est.provenance?.[PATHS.wages]);
         return (
           <>
             <PageHead title="Wages" overline={asOfLine(est)} />
@@ -126,8 +83,8 @@ function PayCard({ est, trails }: { est: Estimate; trails: TrailCtx }) {
           extra={
             <RuleTip
               rule={RULES.wages}
-              why={`${dollars(i?.wages)} across all W-2s. ${wagesSource(est.provenance?.wages).text}`}
-              paths={["wages"]}
+              why={`${dollars(i?.wages)} across all W-2s. ${wagesSource(est.provenance?.[PATHS.wages]).text}`}
+              paths={[PATHS.wages]}
               trails={trails}
             />
           }
@@ -156,7 +113,7 @@ function PayCard({ est, trails }: { est: Estimate; trails: TrailCtx }) {
             <RuleTip
               rule={RULES.withholding}
               why={`${dollars(p?.federal_withholding_ytd)} withheld through ${day(est.as_of)}${planned > 0 ? `, and ${dollars(p?.planned_additional_withholding)} more planned by the year end` : ""}.`}
-              paths={["federal_withholding_ytd", "planned_additional_withholding"]}
+              paths={[PATHS.withholdingYtd, PATHS.plannedWithholding]}
               trails={trails}
             />
           }

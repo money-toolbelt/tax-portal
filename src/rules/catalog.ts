@@ -12,7 +12,6 @@ export interface Citation {
 }
 
 export interface Rule {
-  id: string;
   title: string;
   /** What the rule is, in plain words. */
   what: string;
@@ -40,7 +39,6 @@ const PUB_946 = irs("publication-946", "Publication 946");
 export const RULES = {
   // Wages (W-2)
   wages: {
-    id: "wages",
     title: "Wages (W-2 box 1)",
     what:
       "Pay for work: salary, bonuses and taxable benefits, after pre-tax deductions such as 401(k) deferrals and " +
@@ -48,7 +46,6 @@ export const RULES = {
     cites: [usc("61", "IRC § 61(a)(1)"), W2],
   },
   withholding: {
-    id: "withholding",
     title: "Federal income tax withheld (W-2 box 2)",
     what:
       "Tax each employer took from your pay and sent to the IRS. It counts as paid toward the year's tax " +
@@ -56,7 +53,6 @@ export const RULES = {
     cites: [usc("3402"), usc("31", "IRC § 31(a)"), W2],
   },
   dependentCare: {
-    id: "dependent-care",
     title: "Dependent care benefits (W-2 box 10)",
     what:
       "Employer-provided dependent care is tax-free up to $7,500 a year ($3,750 married filing separately); " +
@@ -64,7 +60,6 @@ export const RULES = {
     cites: [usc("129"), irs("form-2441", "Form 2441 Part III")],
   },
   additionalMedicare: {
-    id: "additional-medicare",
     title: "Additional Medicare Tax",
     what:
       "0.9% on wages over $250,000 on a joint return ($200,000 single, $125,000 married filing separately). " +
@@ -74,7 +69,6 @@ export const RULES = {
 
   // Trading
   holdingPeriod: {
-    id: "holding-period",
     title: "Short-term and long-term",
     what:
       "Shares held more than a year give a long-term gain or loss, taxed at 0%, 15% or 20%. Held a year or less, " +
@@ -82,7 +76,6 @@ export const RULES = {
     cites: [usc("1222"), usc("1", "IRC § 1(h)"), F8949, SCHED_D],
   },
   washSale: {
-    id: "wash-sale",
     title: "Wash sales",
     what:
       "A loss is disallowed when substantially identical shares are bought within 30 days before or after the sale. " +
@@ -91,7 +84,6 @@ export const RULES = {
     cites: [usc("1091"), PUB_550],
   },
   split: {
-    id: "split",
     title: "Stock splits",
     what:
       "A split is not taxed. The shares you held become more shares, their total basis is spread across the new " +
@@ -99,7 +91,6 @@ export const RULES = {
     cites: [usc("305", "IRC § 305(a)"), usc("307"), usc("1223", "IRC § 1223(4)"), PUB_550],
   },
   carryover: {
-    id: "carryover",
     title: "Capital loss carryover",
     what:
       "A net capital loss reduces other income by up to $3,000 a year ($1,500 married filing separately). " +
@@ -108,13 +99,11 @@ export const RULES = {
     cites: [usc("1211", "IRC § 1211(b)"), usc("1212", "IRC § 1212(b)"), SCHED_D],
   },
   section1256: {
-    id: "section-1256",
     title: "Section 1256 contracts",
     what: "Futures and broad-based index options are taxed 60% long-term and 40% short-term, however long they were held.",
     cites: [usc("1256", "IRC § 1256(a)(3)"), irs("form-6781", "Form 6781")],
   },
   form1099b: {
-    id: "1099-b",
     title: "Form 1099-B",
     what:
       "Each brokerage reports every sale, its basis and any wash sale on Form 1099-B, sent by February 15. " +
@@ -122,7 +111,6 @@ export const RULES = {
     cites: [usc("6045", "IRC § 6045(b)"), irs("form-1099-b", "Form 1099-B")],
   },
   niit: {
-    id: "niit",
     title: "Net investment income tax",
     what:
       "3.8% on the smaller of net investment income and income over $250,000 on a joint return ($200,000 single, " +
@@ -132,7 +120,6 @@ export const RULES = {
 
   // Rental (Schedule E)
   rentalNet: {
-    id: "rental-net",
     title: "Rental income and expenses",
     what:
       "Rent received, less the property's expenses: mortgage interest, property tax, insurance, repairs and " +
@@ -140,7 +127,6 @@ export const RULES = {
     cites: [usc("212"), SCHED_E, PUB_527],
   },
   rentalDepreciation: {
-    id: "rental-depreciation",
     title: "Rental depreciation",
     what:
       "A residential rental building (not its land) is depreciated evenly over 27.5 years from the month it is " +
@@ -148,7 +134,6 @@ export const RULES = {
     cites: [usc("168", "IRC § 168(c)"), F4562, PUB_527],
   },
   passiveLoss: {
-    id: "passive-loss",
     title: "Passive activity loss limit",
     what:
       "A rental is passive, so its loss offsets only passive income. With active participation up to $25,000 of " +
@@ -159,13 +144,11 @@ export const RULES = {
 
   // Small business (Schedule C)
   scheduleC: {
-    id: "schedule-c",
     title: "Business profit or loss",
     what: "Income from the business, less its ordinary and necessary expenses, on Schedule C.",
     cites: [usc("162"), irs("schedule-c-form-1040", "Schedule C")],
   },
   startupCosts: {
-    id: "startup-costs",
     title: "Start-up costs",
     what:
       "Up to $5,000 of costs to get the business going is deducted in the year it starts, less any amount by " +
@@ -173,7 +156,6 @@ export const RULES = {
     cites: [usc("195", "IRC § 195(b)"), F4562],
   },
   placedInService: {
-    id: "placed-in-service",
     title: "Placed in service",
     what:
       "Depreciation and § 179 begin when equipment is ready and available for its use in the business, not when " +
@@ -181,7 +163,6 @@ export const RULES = {
     cites: [PUB_946],
   },
   section179: {
-    id: "section-179",
     title: "Section 179 expensing",
     what:
       "An election to deduct the cost of qualifying equipment in the year it is placed in service rather than " +
@@ -189,7 +170,6 @@ export const RULES = {
     cites: [usc("179"), F4562],
   },
   bonusDepreciation: {
-    id: "bonus-depreciation",
     title: "Bonus depreciation",
     what:
       "A first-year deduction of a set share of qualifying property's cost; what is left is depreciated over " +
@@ -197,7 +177,6 @@ export const RULES = {
     cites: [usc("168", "IRC § 168(k)"), F4562],
   },
   deMinimis: {
-    id: "de-minimis",
     title: "De minimis election",
     what:
       "A yearly election to deduct items costing up to $2,500 each, by invoice or item ($5,000 with an audited " +
@@ -205,7 +184,6 @@ export const RULES = {
     cites: [{ text: "Treas. Reg. § 1.263(a)-1(f)", url: "https://www.law.cornell.edu/cfr/text/26/1.263(a)-1" }],
   },
   businessUse: {
-    id: "business-use",
     title: "Business-use share",
     what:
       "Property used both for business and personally is deducted only for its business share. Listed property, " +
@@ -213,7 +191,6 @@ export const RULES = {
     cites: [usc("280F", "IRC § 280F(b)"), PUB_946],
   },
   seTax: {
-    id: "se-tax",
     title: "Self-employment tax",
     what:
       "15.3% on 92.35% of net earnings: 12.4% Social Security up to the year's wage base (less wages that already " +
@@ -226,7 +203,6 @@ export const RULES = {
     ],
   },
   qbi: {
-    id: "qbi",
     title: "Qualified business income deduction",
     what:
       "Up to 20% of the business's qualified income is deducted. Above a taxable-income threshold it is limited " +

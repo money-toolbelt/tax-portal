@@ -12,11 +12,10 @@ import type { EstimateState } from "../estimate/compute";
 import { dollars, num } from "../estimate/summary";
 import { RULES } from "../rules/catalog";
 import { Building } from "../shell/icons";
+import { PATHS, rentalPaths } from "../estimate/paths";
+import { passiveWhy } from "../rules/why";
 import type { Estimate } from "../types";
 import { asOfLine, PageHead, WithEstimate } from "./common";
-
-/** The scenario paths of the rental worksheets, from the trails. */
-const rentalPaths = (est: Estimate) => Object.keys(est.provenance ?? {}).filter((p) => p.startsWith("schedule_e"));
 
 export function Rental({ estimate }: { estimate: EstimateState }) {
   return (
@@ -56,7 +55,7 @@ export function Rental({ estimate }: { estimate: EstimateState }) {
 }
 
 function ScheduleECard({ est, trails }: { est: Estimate; trails: TrailCtx }) {
-  const paths = rentalPaths(est);
+  const paths = rentalPaths(est.provenance);
   const net = num(est.income?.schedule_e_net) ?? 0;
   return (
     <Section title="Schedule E" subtitle="Projected for the full year">
@@ -68,7 +67,7 @@ function ScheduleECard({ est, trails }: { est: Estimate; trails: TrailCtx }) {
             <RuleTip
               rule={RULES.rentalNet}
               why={`The worksheets' rents less their expenses come to ${dollars(est.income?.schedule_e_net)}.`}
-              paths={paths}
+              paths={paths.all}
               trails={trails}
             />
           }
@@ -81,7 +80,7 @@ function ScheduleECard({ est, trails }: { est: Estimate; trails: TrailCtx }) {
             <RuleTip
               rule={RULES.rentalDepreciation}
               why="Each worksheet's depreciation is one of its expenses: entered by hand, or worked out from the recorded assets."
-              paths={paths.filter((x) => x.endsWith(".depreciation") || x.includes(".assets"))}
+              paths={paths.depreciation}
               trails={trails}
             />
           }
@@ -95,21 +94,9 @@ function ScheduleECard({ est, trails }: { est: Estimate; trails: TrailCtx }) {
 function PassiveCard({ est, trails }: { est: Estimate; trails: TrailCtx }) {
   const p = est.income?.passive;
   if (!p) return null;
-  const rental = num(p.rental_net) ?? 0;
   const priorIn = num(p.prior_suspended) ?? 0;
   const out = num(p.suspended_carryforward) ?? 0;
-  let why: string;
-  if (p.non_passive) {
-    why = "The rental is not passive (a real estate professional's), so its whole result reaches income.";
-  } else if (p.disposed) {
-    why = `The rental was sold this year, so ${dollars(p.released)} of suspended loss is released against all income.`;
-  } else if (rental < 0 || priorIn > 0) {
-    why =
-      `Income for the allowance is ${dollars(p.allowance_magi)}, so the allowance is ${dollars(p.special_allowance)}. ` +
-      `${dollars(p.allowed)} reaches income this year and ${dollars(p.suspended_carryforward)} is suspended.`;
-  } else {
-    why = "The rental made money, so the limit takes nothing; a profit is passive income that frees suspended losses.";
-  }
+  const why = passiveWhy(p);
   return (
     <Section title="Passive loss limit" subtitle={p.non_passive ? "Not passive: no limit" : "Section 469"}>
       <ul className="rows">
@@ -126,7 +113,7 @@ function PassiveCard({ est, trails }: { est: Estimate; trails: TrailCtx }) {
               <RuleTip
                 rule={RULES.passiveLoss}
                 why={`${dollars(p.prior_suspended)} of earlier years' loss was waiting for passive income or a sale.`}
-                paths={["passive_loss_carryforward"]}
+                paths={[PATHS.passiveLossIn]}
                 trails={trails}
               />
             }
@@ -136,7 +123,7 @@ function PassiveCard({ est, trails }: { est: Estimate; trails: TrailCtx }) {
         {!p.non_passive && (
           <Row
             label="Special allowance"
-            hint="Up to $25,000, less half of income over $100,000"
+            hint="For active participation, phased out by income"
             value={dollars(p.special_allowance)}
           />
         )}

@@ -31,12 +31,14 @@ worker): add it to the home screen from Safari or Chrome.
   (February 15), then the gains by month, each brokerage's short- and
   long-term results, wash sales, splits, sales by symbol and capital loss
   carryovers. Small business lists the Schedule C rules until the engine
-  sends `business[]` (shape in `src/types.ts`, `ScheduleCBusiness`); then it
+  sends `business[]` (a provisional shape in `src/types.ts`,
+  `ScheduleCBusiness`, proposed in money-toolbelt/tax-engine#24); then it
   shows each business with the engine's own explanation and citation for
   every rule. Rental shows the Schedule E result and the passive loss limit.
   Every rule has an "i" tip: what the rule is, why the figure is what it is,
   where the figure came from and its citation (`src/rules/catalog.ts`, linked
-  to the statute at Cornell's LII or the form's IRS page).
+  to the statute at Cornell's LII or the form's IRS page); the sentences
+  built from the estimate are in `src/rules/why.ts`.
 - **Tax year**: the engine's parameters for each year, with citations.
 - **Sources**: who the figures come from, every file in the data root and
   how fresh it is, the figure trails, the scenario and the engine.

@@ -32,6 +32,7 @@ import { SideNav, TabBar } from "./shell/Nav";
 import { Sheet } from "./shell/Sheet";
 import { PullToRefresh } from "./shell/PullToRefresh";
 import { useMedia } from "./shell/useMedia";
+import { employersOf, entitiesIn } from "./estimate/registry";
 
 export type Source = "demo" | "drive";
 
@@ -401,7 +402,7 @@ function ScreenView({
     case "income":
       return <Income estimate={estimate} />;
     case "wages":
-      return <Wages estimate={estimate} entitiesText={workspace.files["entities.json"]} />;
+      return <Wages estimate={estimate} employers={employersOf(entitiesIn(workspace.files))} />;
     case "gains":
       return <Gains estimate={estimate} />;
     case "business":
