@@ -13,7 +13,7 @@ import { day, dollars, num } from "../estimate/summary";
 import { RULES } from "../rules/catalog";
 import { PATHS } from "../estimate/paths";
 import type { Employer } from "../estimate/registry";
-import { earnerLabel, wageLineTitle, wageLineWhy, wagesSource } from "../rules/why";
+import { distinctNames, earnerLabel, wageLineName, wageLineTitle, wageLineWhy, wagesSource } from "../rules/why";
 import type { Estimate, WageLine } from "../types";
 import { asOfLine, PageHead, WithEstimate } from "./common";
 
@@ -51,15 +51,24 @@ export function Wages({ estimate, employers }: { estimate: EstimateState; employ
 /** One card per W-2 line the estimate carries: the employer (named only
  *  where a pull and the registry say which), its box 1 and box 2. */
 function WageLinesCards({ lines, trails }: { lines: WageLine[]; trails: TrailCtx }) {
+  const names = distinctNames(lines.map(wageLineName));
   return (
     <>
-      {lines.map((line) => (
+      {lines.map((line, i) => (
         <Section key={line.id} title={wageLineTitle(line)} subtitle={earnerLabel(line.earner) ?? "W-2"}>
-          <ul className="rows" aria-label={`W-2 from ${wageLineTitle(line)}`} data-testid="wage-line">
+          <ul className="rows" aria-label={`Box 1 and box 2, ${names[i]}`} data-testid="wage-line">
             <Row
               label="Wages"
               hint="Box 1"
-              extra={<RuleTip rule={RULES.wages} why={wageLineWhy(line)} paths={[line.wages_path]} trails={trails} />}
+              extra={
+                <RuleTip
+                  rule={RULES.wages}
+                  why={wageLineWhy(line)}
+                  paths={[line.wages_path]}
+                  trails={trails}
+                  context={names[i]}
+                />
+              }
               value={dollars(line.wages)}
             />
             <Row
@@ -71,6 +80,7 @@ function WageLinesCards({ lines, trails }: { lines: WageLine[]; trails: TrailCtx
                   why={`${dollars(line.federal_withholding)} withheld by this employer so far.`}
                   paths={[line.withholding_path]}
                   trails={trails}
+                  context={names[i]}
                 />
               }
               value={dollars(line.federal_withholding)}

@@ -201,8 +201,8 @@ test("wages show each W-2 line and rental each property's Schedule E, each with 
   await expect(wages).toBeVisible();
   const lines = wages.getByTestId("wage-line");
   await expect(lines).toHaveCount(2);
-  await expect(lines.first()).toHaveAttribute("aria-label", "W-2 from Example Employer Inc. (invented)");
-  await lines.first().getByRole("button", { name: "About Wages (W-2 box 1)" }).click();
+  await expect(lines.first()).toHaveAttribute("aria-label", "Box 1 and box 2, Example Employer Inc. (invented)");
+  await lines.first().getByRole("button", { name: "About Wages (W-2 box 1), Example Employer Inc. (invented)" }).click();
   await expect(page.locator(".infotip-pop-open")).toContainText("is named because the payroll feed");
   await expectPhoneRules(page);
 
@@ -210,9 +210,9 @@ test("wages show each W-2 line and rental each property's Schedule E, each with 
   const rental = page.getByRole("dialog", { name: "Rental" });
   await expect(rental).toBeVisible();
   const card = rental.getByTestId("rental-property");
-  await expect(card).toHaveAttribute("aria-label", "Schedule E for Demo Rental Home (invented)");
+  await expect(card).toHaveAttribute("aria-label", "Schedule E, Demo Rental Home (invented)");
   await expect(card).toContainText("Rents received");
-  await card.getByRole("button", { name: "About Rental depreciation" }).click();
+  await card.getByRole("button", { name: "About Rental depreciation, Demo Rental Home (invented)" }).click();
   await expect(page.locator(".infotip-pop-open")).toContainText("entered in the worksheet");
   await expectPhoneRules(page);
 });

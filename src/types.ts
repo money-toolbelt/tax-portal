@@ -1913,8 +1913,6 @@ export interface SourceEntry extends HistoryEntry {
   history?: HistoryEntry[];
 }
 
-/** One figure's trail as `tax estimate --json` → `provenance[path]` carries
- *  it (see docs/estimation.md "Figure provenance"). Discriminated on `kind`. */
 /** One line of `income.wages_by_source`. */
 export interface WageLine {
   /** Dotted: `wages.payroll`, `wages.spouse_b.unlinked`. */
@@ -1952,6 +1950,8 @@ export interface RentalLine {
   } | null;
 }
 
+/** One figure's trail as `tax estimate --json` → `provenance[path]` carries
+ *  it (see docs/estimation.md "Figure provenance"). Discriminated on `kind`. */
 export type FigureTrail =
   | ({ kind: "sourced" } & SourceEntry)
   | ({ kind: "sourced-stale"; live_value: string } & SourceEntry)

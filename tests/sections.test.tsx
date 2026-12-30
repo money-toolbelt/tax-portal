@@ -17,12 +17,14 @@ import { employersOf, entitiesIn } from "../src/estimate/registry";
 import {
   bookWashTotal,
   due1099B,
+  distinctNames,
   earnerLabel,
   passiveWhy,
   rentalExpenses,
   splitSharesAfter,
   splitWhy,
   stillEstimated,
+  wageLineName,
   wageLineTitle,
   wageLineWhy,
   wagesSource,
@@ -204,6 +206,13 @@ describe("wages", () => {
     expect(wageLineWhy(l)).toMatch(why);
   });
 
+  test("cards whose names repeat are told apart by position", () => {
+    expect(distinctNames(["A", "B", "A", "A"])).toEqual(["A", "B", "A (2)", "A (3)"]);
+    expect(wageLineName(line({ employer: "Demo Employer (invented)", earner: "spouse_b" }))).toBe(
+      "Demo Employer (invented), Spouse B",
+    );
+  });
+
   test("the earner is named only in a split", () => {
     expect([earnerLabel(null), earnerLabel("spouse_a"), earnerLabel("spouse_b")]).toEqual([
       undefined,
@@ -217,18 +226,18 @@ describe("wages", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Wages" })).toBeTruthy();
     const lines = screen.getAllByTestId("wage-line");
     expect(lines.map((l) => l.getAttribute("aria-label"))).toEqual([
-      "W-2 from Example Employer Inc. (invented)",
-      "W-2 from Another employer, entered by hand",
+      "Box 1 and box 2, Example Employer Inc. (invented)",
+      "Box 1 and box 2, Another employer, entered by hand",
     ]);
     expect(within(lines[0]!).getByText("$140,000")).toBeTruthy();
     expect(within(lines[1]!).getByText("$4,000")).toBeTruthy();
     expect(screen.getByText("Federal tax withheld for the year")).toBeTruthy();
-    expect(open("About Wages (W-2 box 1)").textContent).toContain(
+    expect(open("About Wages (W-2 box 1), Example Employer Inc. (invented)").textContent).toContain(
       "Example Employer Inc. (invented) is named because the payroll feed",
     );
     cleanup();
     render(<Wages estimate={ok(est)} employers={employersOf(entitiesIn(demoFiles))} />);
-    const total = open("About Federal income tax withheld (W-2 box 2)", -1);
+    const total = open("About Federal income tax withheld (W-2 box 2)");
     expect(total.textContent).toContain("$20,000 withheld through Dec 14, 2026, and $2,000 more planned by the year end.");
     expect(screen.getByTestId("wages-source").textContent).toMatch(/^From paystubs \(demo-payroll, as of 2026-12-12\)/);
   });
@@ -436,12 +445,15 @@ describe("rental", () => {
   test("each property's lines, depreciation and net, each with its rule", () => {
     render(<Rental estimate={ok(est)} />);
     const card = screen.getByTestId("rental-property");
-    expect(card.getAttribute("aria-label")).toBe("Schedule E for Demo Rental Home (invented)");
+    expect(card.getAttribute("aria-label")).toBe("Schedule E, Demo Rental Home (invented)");
     expect(within(card).getByText("Rents received")).toBeTruthy();
     expect(within(card).getByText("$24,000")).toBeTruthy();
     expect(within(card).getByText("Mortgage interest")).toBeTruthy();
     expect(within(card).getByText("Net")).toBeTruthy();
-    expect(open("About Rental depreciation", -1).textContent).toContain("$9,000, entered in the worksheet.");
+    expect(open("About Rental depreciation, Demo Rental Home (invented)").textContent).toContain(
+      "$9,000, entered in the worksheet.",
+    );
+    expect(screen.queryByRole("button", { name: "About Rental depreciation" })).toBeNull();
   });
 
   test("no rental, no figures", () => {

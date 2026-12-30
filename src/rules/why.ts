@@ -208,3 +208,20 @@ export function rentalExpenses(lines: Record<string, Money>): { key: string; lab
     return amount && (num(amount) ?? 0) !== 0 ? [{ key: k, label: known.get(k) ?? k.replace(/_/g, " "), amount }] : [];
   });
 }
+
+/** Names that tell cards apart: a name that repeats gets its position among
+ *  the repeats (`Demo Rental (2)`), the first left as it is. */
+export function distinctNames(names: string[]): string[] {
+  const seen = new Map<string, number>();
+  return names.map((n) => {
+    const k = (seen.get(n) ?? 0) + 1;
+    seen.set(n, k);
+    return k === 1 ? n : `${n} (${k})`;
+  });
+}
+
+/** A wage line's card name: its title, and whose it is in a split. */
+export function wageLineName(line: WageLine): string {
+  const earner = earnerLabel(line.earner);
+  return earner ? `${wageLineTitle(line)}, ${earner}` : wageLineTitle(line);
+}

@@ -12,7 +12,7 @@ import { dollars, num } from "../estimate/summary";
 import { RULES } from "../rules/catalog";
 import { Building } from "../shell/icons";
 import { PATHS, rentalPaths } from "../estimate/paths";
-import { passiveWhy, rentalExpenses } from "../rules/why";
+import { distinctNames, passiveWhy, rentalExpenses } from "../rules/why";
 import type { Estimate } from "../types";
 import { asOfLine, PageHead, WithEstimate } from "./common";
 
@@ -98,15 +98,17 @@ function ScheduleECard({ est, trails }: { est: Estimate; trails: TrailCtx }) {
 function PropertyCards({ est, trails }: { est: Estimate; trails: TrailCtx }) {
   const rentals = est.income?.rental ?? [];
   const { all, depreciation } = rentalPaths(est.provenance);
+  const names = distinctNames(rentals.map((r) => r.property));
   return (
     <>
       {rentals.map((r, i) => {
+        const name = names[i]!;
         const of = (ps: string[]) => ps.filter((p) => p.startsWith(`schedule_e.${i}.`));
         const dep = r.lines.depreciation;
         const computed = r.depreciation?.source === "computed";
         return (
           <Section key={`${i}-${r.property}`} title={r.property} subtitle="Schedule E, before the passive loss limit">
-            <ul className="rows" aria-label={`Schedule E for ${r.property}`} data-testid="rental-property">
+            <ul className="rows" aria-label={`Schedule E, ${name}`} data-testid="rental-property">
               <Row
                 label="Rents received"
                 hint="Line 3"
@@ -116,6 +118,7 @@ function PropertyCards({ est, trails }: { est: Estimate; trails: TrailCtx }) {
                     why={`${dollars(r.lines.rents)} of rent for the year.`}
                     paths={of([`schedule_e.${i}.rents`])}
                     trails={trails}
+                    context={name}
                   />
                 }
                 value={dollars(r.lines.rents)}
@@ -137,6 +140,7 @@ function PropertyCards({ est, trails }: { est: Estimate; trails: TrailCtx }) {
                       }
                       paths={of(depreciation)}
                       trails={trails}
+                      context={name}
                     />
                   }
                   value={dollars(dep)}
@@ -153,6 +157,7 @@ function PropertyCards({ est, trails }: { est: Estimate; trails: TrailCtx }) {
                     why={`${dollars(r.lines.rents)} of rent less ${dollars(r.expenses)} of expenses.`}
                     paths={of(all)}
                     trails={trails}
+                    context={name}
                   />
                 }
                 value={dollars(r.net)}
