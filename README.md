@@ -27,6 +27,10 @@ worker): add it to the home screen from Safari or Chrome.
 - **Tax year**: the engine's parameters for each year, with citations.
 - **Sources**: who the figures come from, every file in the data root and
   how fresh it is, the figure trails, the scenario and the engine.
+- **Documents**: Tax Docs, listed from `docs-index.json`, grouped by year,
+  then the inbox, then the rest. Each opens in Google Drive in a new tab, and
+  the screen says when the index is out of date (`taxc docs index` refreshes
+  it).
 
 On a phone, Overview, Income, Payments and More are tabs at the bottom edge;
 the other screens slide up as sheets over the tab they were opened from, and

@@ -87,7 +87,10 @@ name carries. The Documents screen (`src/docs/index.ts`,
 `src/screens/Documents.tsx`) groups the documents by year, then the inbox,
 then the rest. Each one opens in Google Drive in a new tab, at a link made
 from its id (`https://drive.google.com/open?id=<id>`), never from a URL in the
-file. The portal never reads a document's bytes.
+file. An entry without a `path`, or whose `id` is not a Drive id
+(`[A-Za-z0-9_-]`), is left out. A `schema` other than `tax-docs-index/v1`, or a
+file that is not JSON, is reported as unreadable. The portal never reads a
+document's bytes.
 
 The index is out of date when any of these holds, checked in this order.
 This is taxc's own rule (`stale_reason` in tax-collector's `src/docs.rs`):
@@ -97,7 +100,7 @@ This is taxc's own rule (`stale_reason` in tax-collector's `src/docs.rs`):
 | `unattributed` | It has no `attribution` object |
 | `attribution_failed` | `attribution.error` is not null |
 | `entities_changed` | `attribution.entities_md5` is not Drive's `md5Checksum` of the data root's `entities.json` now; null against a file, or a value against no file, also differs |
-| `expired` | Now is past `stale_after`, or `stale_after` is not `YYYY-MM-DDTHH:MM:SSZ` |
+| `expired` | Now is a whole second or more past `stale_after` (whole seconds are compared, as taxc does), or `stale_after` is not `YYYY-MM-DDTHH:MM:SSZ` |
 
 When it is out of date, the screen says why and that `taxc docs index`
 refreshes it. The demo household's index is read as of the demo's own day,
