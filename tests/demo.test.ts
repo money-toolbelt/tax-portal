@@ -47,10 +47,11 @@ describe("the demo's trades", () => {
   const rows = captures.flatMap(([, text]) => JSON.parse(text).sources["brokerage-transaction-list/v1"].items);
 
   test("each capture says it is invented, under the registry entry's invented name", () => {
-    expect(captures.map(([p]) => p)).toEqual(["trades/2025/schw.json", "trades/2026/schw.json"]);
+    expect(captures.map(([p]) => p)).toEqual(["trades/2025/schw.json", "trades/2026/fid.json", "trades/2026/schw.json"]);
     for (const [, text] of captures) expect(JSON.parse(text).note).toMatch(/only selects the engine's reader.*made up/);
     const entities = JSON.parse(demoFiles["entities.json"] as string).entities;
     expect(entities.find((e: { source_cli?: string }) => e.source_cli === "schw").name).toBe("Sample Brokerage (invented)");
+    expect(entities.find((e: { source_cli?: string }) => e.source_cli === "fid").name).toBe("Example Brokerage (invented)");
   });
 
   test("its symbols are made up, its amounts whole thousands and its quantities whole fifties", () => {

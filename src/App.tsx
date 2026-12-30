@@ -15,11 +15,14 @@ import { useEngine, type EngineState } from "./engine/useEngine";
 import { computeEstimate, type EstimateState } from "./estimate/compute";
 import { isTab, nameOf, useCloseDrillDown, useScreen, type Screen } from "./routes";
 import { Deductions } from "./screens/Deductions";
+import { Business } from "./screens/Business";
 import { Gains } from "./screens/Gains";
 import { Income } from "./screens/Income";
 import { More } from "./screens/More";
 import { Overview } from "./screens/Overview";
 import { Payments } from "./screens/Payments";
+import { Rental } from "./screens/Rental";
+import { Wages } from "./screens/Wages";
 import { Documents } from "./screens/Documents";
 import { Sources } from "./screens/Sources";
 import { TaxYear } from "./screens/TaxYear";
@@ -397,8 +400,14 @@ function ScreenView({
       return <Overview estimate={estimate} workspace={workspace} />;
     case "income":
       return <Income estimate={estimate} />;
+    case "wages":
+      return <Wages estimate={estimate} entitiesText={workspace.files["entities.json"]} />;
     case "gains":
       return <Gains estimate={estimate} />;
+    case "business":
+      return <Business estimate={estimate} />;
+    case "rental":
+      return <Rental estimate={estimate} />;
     case "deductions":
       return <Deductions estimate={estimate} />;
     case "payments":

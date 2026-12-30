@@ -209,7 +209,10 @@ describe("the demo household's screens", () => {
 
   test.each([
     ["#/income", "Income", "Taxable income"],
-    ["#/gains", "Gains", "Net capital gain"],
+    ["#/wages", "Wages", "Example Employer Inc. (invented)"],
+    ["#/gains", "Trading", "Net capital gain"],
+    ["#/business", "Small business", "Section 179 expensing"],
+    ["#/rental", "Rental", "Passive loss limit"],
     ["#/deductions", "Deductions", "Itemized, line by line"],
     ["#/payments", "Payments", "Installment dates"],
     ["#/sources", "Sources", "Where the figures come from"],
@@ -245,11 +248,11 @@ describe("the demo household's screens", () => {
     go("#/more");
     const more = await screen.findByRole("heading", { level: 1, name: "More" });
     const list = more.closest("main")!;
-    for (const name of ["Gains", "Deductions", "Tax year", "Sources"])
+    for (const name of ["Wages", "Trading", "Small business", "Rental", "Deductions", "Tax year", "Sources"])
       expect(within(list).getByRole("link", { name: new RegExp(`^${name}`) })).toBeTruthy();
     go("#/gains");
-    const sheet = await screen.findByRole("dialog", { name: "Gains" });
-    expect(within(sheet).getByRole("heading", { level: 1, name: "Gains" })).toBeTruthy();
+    const sheet = await screen.findByRole("dialog", { name: "Trading" });
+    expect(within(sheet).getByRole("heading", { level: 1, name: "Trading" })).toBeTruthy();
     // The tab stays under the sheet, and closing it goes back to that tab.
     expect(within(tabs).getByRole("link", { name: "More" }).getAttribute("aria-current")).toBe("page");
     fireEvent.click(within(sheet).getByRole("button", { name: "Close" }));
@@ -259,12 +262,12 @@ describe("the demo household's screens", () => {
   test("closing a drill-down opened from a direct link lands on its tab", async () => {
     location.hash = "#/gains";
     render(<App auth={auth({ kind: "signed-out", words: "" })} />);
-    await screen.findByRole("dialog", { name: "Gains" });
+    await screen.findByRole("dialog", { name: "Trading" });
     go("#/deductions");
     const sheet = await screen.findByRole("dialog", { name: "Deductions" });
     fireEvent.click(within(sheet).getByRole("button", { name: "Close" }));
     await waitFor(() => expect(location.hash).toBe("#/"));
-    await waitFor(() => expect(screen.queryByRole("dialog", { name: /Gains|Deductions/ })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: /Trading|Deductions/ })).toBeNull());
   });
 
   test("on a wide screen a drill-down is a page beside the list, not a sheet", async () => {
@@ -273,10 +276,10 @@ describe("the demo household's screens", () => {
     await screen.findByTestId("headline");
     go("#/gains");
     const main = document.getElementById("main")!;
-    expect(await within(main).findByRole("heading", { level: 1, name: "Gains" })).toBeTruthy();
-    expect(screen.queryByRole("dialog", { name: "Gains" })).toBeNull();
+    expect(await within(main).findByRole("heading", { level: 1, name: "Trading" })).toBeTruthy();
+    expect(screen.queryByRole("dialog", { name: "Trading" })).toBeNull();
     const side = screen.getByRole("navigation", { name: "Screens" });
-    expect(within(side).getByRole("link", { name: "Gains" }).getAttribute("aria-current")).toBe("page");
+    expect(within(side).getByRole("link", { name: "Trading" }).getAttribute("aria-current")).toBe("page");
   });
 
   test("the sources screen works without the engine", async () => {

@@ -9,7 +9,10 @@ const SCREENS: { hash: string; heading: string | RegExp; figures: (string | RegE
   { hash: "#/", heading: "Refund of about $3,340", figures: ["$20,660", "$24,000", "Jan 15", "Paid against required"] },
   { hash: "#/income", heading: "Income", figures: ["$180,000", "$198,000", "$165,800", "Where your taxable income sits"] },
   { hash: "#/payments", heading: "Payments", figures: ["$20,000", "$3,340"] },
-  { hash: "#/gains", heading: "Gains", figures: ["$4,000", "$10,000", "$14,000", "Gains by month", "Sales by account and symbol", "$17,000"] },
+  { hash: "#/wages", heading: "Wages", figures: ["$180,000", "$22,000", "Example Employer Inc. (invented)", "Pay and withholding"] },
+  { hash: "#/gains", heading: "Trading", figures: ["Estimated until the 1099-Bs arrive", "$4,000", "$10,000", "$14,000", "Gains by month", "By brokerage", "SAMPLE, 2-for-1", "Sales by account and symbol", "$17,000"] },
+  { hash: "#/business", heading: "Small business", figures: ["Not in the estimate yet", "The rules it will apply", "Schedule C, Form 4562 and Schedule SE"] },
+  { hash: "#/rental", heading: "Rental", figures: ["-$500", "Passive loss limit", "Suspended, carried to next year"] },
   { hash: "#/deductions", heading: "Deductions", figures: ["$32,200", "$23,010"] },
   { hash: "#/year", heading: /^Tax year \d{4}$/, figures: ["Standard deduction", "Ordinary brackets"] },
   { hash: "#/sources", heading: "Sources", figures: ["entities.json", "estimates/2026-scenario.json", "Example Employer Inc. (invented)"] },
@@ -20,7 +23,8 @@ for (const s of SCREENS) {
   test(`${s.hash} renders its figures and keeps to the phone's rules`, async ({ page }) => {
     await page.goto(`./${s.hash}`);
     await expect(page.getByRole("heading", { name: s.heading }).first()).toBeVisible();
-    for (const f of s.figures) await expect(page.getByText(f).first()).toBeVisible();
+    // A rule's tip repeats figures while closed and hidden: only shown text counts.
+    for (const f of s.figures) await expect(page.getByText(f).filter({ visible: true }).first()).toBeVisible();
     await expect(page.getByText("Sample data")).toBeVisible();
     await expectPhoneRules(page);
   });
@@ -64,14 +68,14 @@ test.describe("on a wide screen", () => {
     // The engine has loaded, so each screen has its heading when it opens.
     await expect(page.getByTestId("headline")).toBeVisible();
     const side = page.getByRole("navigation", { name: "Screens" });
-    await side.getByRole("link", { name: "Gains" }).click();
-    await expect(page.locator("#main").getByRole("heading", { name: "Gains", level: 1 })).toBeFocused();
+    await side.getByRole("link", { name: "Trading" }).click();
+    await expect(page.locator("#main").getByRole("heading", { name: "Trading", level: 1 })).toBeFocused();
     await side.getByRole("link", { name: "Deductions" }).click();
     await expect(page.locator("#main").getByRole("heading", { name: "Deductions", level: 1 })).toBeFocused();
     await expect(side.getByRole("link", { name: "Deductions" })).toHaveAttribute("aria-current", "page");
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await page.goBack();
-    await expect(page.locator("#main").getByRole("heading", { name: "Gains", level: 1 })).toBeVisible();
+    await expect(page.locator("#main").getByRole("heading", { name: "Trading", level: 1 })).toBeVisible();
   });
 
   test("the gains chart is one row of twelve months, and the sales are a table", async ({ page }) => {
@@ -102,7 +106,7 @@ test("the gains chart draws every month, and a tap on one opens its figures", as
   const chart = page.getByRole("figure", { name: "Realized gains by month, 2026" });
   await expect(chart).toBeVisible();
   await expect(chart.locator("svg")).toHaveCount(2);
-  await expect(chart.locator(".bar-short, .bar-long")).toHaveCount(5);
+  await expect(chart.locator(".bar-short, .bar-long")).toHaveCount(6);
   await expect(chart.locator(".mark-wash")).toHaveCount(1);
   await expect(chart.getByRole("button")).toHaveCount(12);
   const width = page.viewportSize()?.width ?? 0;
@@ -170,5 +174,23 @@ test("the demo's documents are current, grouped by year, and open nothing", asyn
   await expect(sheet.locator('a[href*="drive.google.com"]')).toHaveCount(0);
   const years = await sheet.locator(".doc-group h2").allInnerTexts();
   expect(years.map((t) => t.split(" ")[0])).toEqual(["2026", "2025", "Inbox"]);
+  await expectPhoneRules(page);
+});
+
+test("each kind of income opens from the Income tab, and a rule's tip says what it is, why and where it is written", async ({ page }) => {
+  await page.goto("./#/income");
+  const kinds = page.getByRole("list", { name: "Kinds of income" });
+  await expect(kinds.getByRole("link")).toHaveCount(4);
+  await kinds.getByRole("link", { name: /^Trading/ }).click();
+  const sheet = page.getByRole("dialog", { name: "Trading" });
+  await expect(sheet).toBeVisible();
+  await sheet.getByRole("button", { name: "About Wash sales" }).first().click();
+  const tip = page.locator(".infotip-pop-open");
+  await expect(tip).toContainText("What it is");
+  await expect(tip).toContainText("This figure");
+  await expect(tip.getByRole("link", { name: "IRC § 1091" })).toHaveAttribute("href", "https://www.law.cornell.edu/uscode/text/26/1091");
+  const box = await tip.boundingBox();
+  expect(box && box.x).toBeGreaterThanOrEqual(0);
+  expect(box && box.x + box.width).toBeLessThanOrEqual(page.viewportSize()?.width ?? 0);
   await expectPhoneRules(page);
 });

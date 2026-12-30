@@ -708,6 +708,27 @@ export interface RealizedBook extends SalesByTerm {
   symbols: (SalesByTerm & { symbol: string })[];
 }
 
+/** One split the realized engine applied (`realized.splits`). */
+export interface RealizedSplit {
+  book: string;
+  label: string;
+  date: string;
+  symbol: string;
+  /** The symbol before the split, when the split renamed it. */
+  from_symbol?: string | null;
+  /** New shares for old: 2 for 1 is `{ new: 2, old: 1 }`. Null when the
+   *  rows carried none and none could be derived. */
+  ratio?: { new: number; old: number } | null;
+  /** True when the ratio was worked out from the share counts. */
+  ratio_derived?: boolean;
+  held_before?: string;
+  removed?: string | null;
+  fraction_sold?: string;
+  cash_in_lieu?: Money;
+  /** What the engine could not reconcile about it, in its own words. */
+  problems?: string[];
+}
+
 /** The realized engine's § 1091 block — the same shape in `tax estimate`
  *  (`realized.wash_sales`) and `tax export 8949` (`wash_sales`). */
 export interface WashSales extends WashTotals {
@@ -1018,6 +1039,8 @@ export interface Estimate {
       prior_suspended?: Money;
       /** § 469(i) special allowance in force after the MAGI phaseout. */
       special_allowance?: Money;
+      /** The modified AGI the § 469(i) phaseout reads. */
+      allowance_magi?: Money;
       /** What reached AGI this year (negative = a deducted loss). */
       allowed?: Money;
       /** Passive loss suspended and carried forward (a "banked" deferred deduction). */
@@ -1424,6 +1447,9 @@ export interface Estimate {
     breakdown?: RealizedBook[];
     skipped_invalid?: number;
     sign_violations?: number;
+    /** Each split the books' rows carried, as the engine applied it. Absent
+     *  from engines before it. */
+    splits?: RealizedSplit[];
     /** The book ids the figure is computed from: one per provider, and one
      *  (`<provider>:<account>`) per further account of a provider. */
     providers?: string[];
@@ -1483,6 +1509,9 @@ export interface Estimate {
         | null;
     }[];
   };
+  /** Schedule C, one entry per business. No engine sends it yet: this is
+   *  the shape the small-business section reads once one does. */
+  business?: ScheduleCBusiness[];
   /** Provenance stamped by `tax pull`: which provider each figure came from and
    *  the date it was pulled, so the UI can show how stale the inputs are. Keyed
    *  by scenario field. Absent for a fully hand-maintained scenario. */
@@ -2072,4 +2101,38 @@ export interface NoteDecideResult {
   /** Linked figure paths the scenario holds no figure at yet. */
   dangling_figures: string[];
   note?: string | null;
+}
+
+/** One rule a business's figures follow, explained by the engine that
+ *  applied it: what it is and why the figure is what it is, in plain words,
+ *  and its citation. */
+export interface BusinessRule {
+  /** A stable id: `startup-costs`, `section-179`, `se-tax`. */
+  id: string;
+  title: string;
+  /** What the rule is and why the figure is what it is. */
+  explanation: string;
+  /** "IRC § 195(b); Form 4562 Part VI". */
+  citation: string;
+  /** The figure the rule produced, when it produced one. */
+  amount?: Money | null;
+  /** The scenario paths behind it, for their figure trails. */
+  figures?: string[];
+}
+
+/** One business on Schedule C (`business[]`). */
+export interface ScheduleCBusiness {
+  id?: string;
+  name: string;
+  gross_receipts?: Money;
+  expenses?: Money;
+  /** Schedule C line 31. */
+  net_profit?: Money;
+  /** Schedule SE. */
+  se_tax?: Money;
+  /** The half of `se_tax` deducted from income (Schedule 1 line 15). */
+  se_tax_deduction?: Money;
+  /** The § 199A deduction this business's income earns. */
+  qbi_deduction?: Money;
+  rules?: BusinessRule[];
 }

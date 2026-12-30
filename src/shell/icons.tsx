@@ -136,11 +136,17 @@ export const Folder = icon(<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2
 export const External = icon(<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />);
 export const Sigma = icon(<path d="M17 5H7l5 7-5 7h10" />);
 
+export const Payslip = icon(<path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h3" />);
+export const Briefcase = icon(<path d="M3 8h18v11H3zM9 8V5h6v3M3 13h18" />);
+export const Building = icon(<path d="M5 21V5l7-2v18M12 8h7v13M3 21h18M8 8h1M8 12h1M8 16h1M15 12h1M15 16h1" />);
 export const ICONS: Record<Screen, Icon> = {
   overview: Home,
   income: TrendUp,
   payments: Card,
+  wages: Payslip,
   gains: Bars,
+  business: Briefcase,
+  rental: Building,
   deductions: Receipt,
   year: Calendar,
   sources: Stack,

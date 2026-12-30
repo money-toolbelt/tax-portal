@@ -5,7 +5,9 @@
       "id": "example-employer",
       "name": "Example Employer Inc. (invented)",
       "kind": "employer",
-      "expected_forms": ["W-2"],
+      "expected_forms": [
+        "W-2"
+      ],
       "status": "active",
       "notes": "Demo household: every name and figure here is invented."
     },
@@ -13,15 +15,36 @@
       "id": "sample-brokerage",
       "name": "Sample Brokerage (invented)",
       "kind": "brokerage",
-      "expected_forms": ["1099"],
+      "expected_forms": [
+        "1099"
+      ],
       "status": "active",
       "source_cli": "schw"
+    },
+    {
+      "id": "example-brokerage",
+      "name": "Example Brokerage (invented)",
+      "kind": "brokerage",
+      "expected_forms": [
+        "1099"
+      ],
+      "status": "active",
+      "source_cli": "fid"
     },
     {
       "id": "demo-bank",
       "name": "Demo Bank (invented)",
       "kind": "bank",
-      "expected_forms": ["1099-INT"],
+      "expected_forms": [
+        "1099-INT"
+      ],
+      "status": "active"
+    },
+    {
+      "id": "demo-rental",
+      "name": "Demo Rental Home (invented)",
+      "kind": "rental",
+      "expected_forms": [],
       "status": "active"
     }
   ]
