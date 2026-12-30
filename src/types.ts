@@ -1933,7 +1933,6 @@ export interface SourceEntry extends HistoryEntry {
   history?: HistoryEntry[];
 }
 
-/** One line of `income.wages_by_source`. */
 /** One earner's Social Security wages, as the scenario records them. */
 export interface SocialSecurityWages {
   /** `null` for the filer; `spouse` on a top-level joint return; or the
@@ -1947,6 +1946,7 @@ export interface SocialSecurityWages {
   citation?: { text: string; url?: string }[];
 }
 
+/** One line of `income.wages_by_source`. */
 export interface WageLine {
   /** Dotted: `wages.payroll`, `wages.spouse_b.unlinked`. */
   id: string;
