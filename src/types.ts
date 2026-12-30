@@ -976,6 +976,8 @@ export interface Estimate {
     hsa?: { deductible?: Money };
     student_loan_interest?: { deductible?: Money };
     ira?: { deductible?: Money } | null;
+    /** Half the Schedule SE tax (Schedule 1 line 15). */
+    self_employment_tax?: Money;
     total?: Money;
   };
   /** Taxable income, and the parts taxed at ordinary and capital-gain rates. */
@@ -1007,6 +1009,8 @@ export interface Estimate {
     ordinary_dividends?: Money;
     qualified_dividends?: Money;
     schedule_e_net?: Money;
+    /** Every business's Schedule C line 31 (Schedule 1 line 3). */
+    schedule_c_net?: Money;
     /** Each rental worksheet: its Schedule E lines, depreciation and net
      *  (before the passive loss limit). They sum to `schedule_e_net`. */
     rental?: RentalLine[];
@@ -1516,11 +1520,24 @@ export interface Estimate {
         | null;
     }[];
   };
-  /** Schedule C, one entry per business. Provisional: no engine sends it
-   *  yet. This is the shape the small-business section reads once one does,
-   *  proposed in https://github.com/money-toolbelt/tax-engine/issues/24; the
-   *  engine's schema, once it lands, is what this follows. */
+  /** Schedule C, one entry per business (tax-engine #25). Absent from an
+   *  older engine. */
   business?: ScheduleCBusiness[];
+  /** Schedule SE, one entry per person with a business, and Form 8959
+   *  Part II (tax-engine #27). */
+  schedule_se?: ScheduleSE | null;
+  /** The § 199A worksheet (Form 8995 or 8995-A), every business together. */
+  qbi?: QbiWorksheet | null;
+  /** Form 4562's year-wide § 179 limits, across every business. */
+  form_4562?: {
+    section_179?: {
+      dollar_limit?: Money;
+      business_income_limit?: Money;
+      elected?: Money;
+      allowed?: Money;
+      carryover?: Money;
+    } | null;
+  } | null;
   /** Provenance stamped by `tax pull`: which provider each figure came from and
    *  the date it was pulled, so the UI can show how stale the inputs are. Keyed
    *  by scenario field. Absent for a fully hand-maintained scenario. */
@@ -2149,34 +2166,129 @@ export interface NoteDecideResult {
   note?: string | null;
 }
 
-/** Provisional (tax-engine#24): one rule a business's figures follow,
- *  explained by the engine that applied it: what it is and why the figure
- *  is what it is, in plain words, and its citation. */
+/** One rule a business's figures follow (`business[].rules`), explained by
+ *  the engine that applied it, in catalog order. */
 export interface BusinessRule {
-  /** A stable id: `startup-costs`, `section-179`, `se-tax`. */
+  /** Dotted, from the engine's catalog: `schedule_c`, `sec195.startup`. */
   id: string;
+  topic?: string;
   title: string;
-  /** What the rule is and why the figure is what it is. */
+  /** What the rule is and why the figure is what it is, in plain words. */
   explanation: string;
-  /** "IRC § 195(b); Form 4562 Part VI". */
-  citation: string;
+  citation: { text: string; url?: string }[];
   /** The figure the rule produced, when it produced one. */
   amount?: Money | null;
-  /** The scenario paths behind it, for their figure trails. */
+  /** The scenario paths behind it (`businesses.0.costs.3.amount`), for their
+   *  figure trails. */
   figures?: string[];
 }
 
-/** Provisional (tax-engine#24): one business on Schedule C (`business[]`). */
+/** The § 195 start-up pool of one business. */
+export interface StartupCosts {
+  pool: Money;
+  began_month: string | null;
+  first_year_allowed?: Money;
+  first_year_deduction: Money;
+  amortizable?: Money;
+  months_this_year?: number;
+  amortization: Money;
+  deduction: Money;
+  /** Not yet deducted: to the year it begins, or the rest of the 180 months. */
+  carried_forward: Money;
+  rule?: string;
+}
+
+/** One equipment item of a business (Form 4562). */
+export interface BusinessAsset {
+  item: string;
+  description?: string;
+  business_cost: Money;
+  placed_in_service: string | null;
+  section_179_allowed?: Money;
+  bonus?: Money;
+  depreciation?: Money;
+  /** This year's deduction: § 179, bonus and MACRS together. */
+  deduction: Money;
+  rules?: string[];
+}
+
+/** One person's Schedule SE. */
+export interface ScheduleSEPerson {
+  /** `taxpayer` or `spouse`. */
+  owner: string;
+  net_profit: Money;
+  /** 92.35% of the net profit (line 4a). */
+  net_earnings: Money;
+  self_employment_income: Money;
+  /** W-2 boxes 3 and 7, which use up the wage base first. */
+  social_security_wages: Money;
+  /** True when the scenario does not record them and $0 was assumed. */
+  social_security_wages_assumed?: boolean;
+  wage_base_left: Money;
+  social_security_tax: Money;
+  medicare_tax: Money;
+  tax: Money;
+  deduction: Money;
+}
+
+export interface ScheduleSE {
+  people: ScheduleSEPerson[];
+  tax: Money;
+  deduction: Money;
+  /** Form 8959 Part II: the 0.9% on self-employment income over what the
+   *  wages left of the threshold. */
+  additional_medicare?: {
+    self_employment_income: Money;
+    threshold_left: Money;
+    over_threshold: Money;
+    tax: Money;
+  } | null;
+}
+
+/** The § 199A worksheet. */
+export interface QbiWorksheet {
+  taxable_income: Money;
+  threshold: Money;
+  phase_in_range?: Money;
+  over_threshold: Money;
+  net_capital_gain?: Money;
+  businesses: {
+    index: number;
+    sstb: boolean;
+    qbi: Money;
+    component: Money;
+    deduction: Money;
+    wage_limit?: Money | null;
+  }[];
+  combined: Money;
+  /** 20% of taxable income less net capital gain. */
+  income_cap: Money;
+  minimum_applied?: boolean;
+  deduction: Money;
+  loss_carryforward: Money;
+}
+
+/** One business on Schedule C (`business[]`). */
 export interface ScheduleCBusiness {
-  id?: string;
+  /** The scenario's id, or the business's position when it has none. */
+  id: string;
   name: string;
+  entity?: string;
+  owner?: string;
+  begin_date: string | null;
+  status: "begun" | "not_begun";
   gross_receipts?: Money;
+  gross_income?: Money;
+  /** Schedule C Part II, by line number (`13`, `24b`, `27a`). */
+  lines?: { line: string; amount: Money }[];
   expenses?: Money;
   /** Schedule C line 31. */
   net_profit?: Money;
-  /** Schedule SE. */
+  startup?: StartupCosts | null;
+  assets?: BusinessAsset[];
+  /** This business's share of the Schedule SE tax. */
   se_tax?: Money;
-  /** The half of `se_tax` deducted from income (Schedule 1 line 15). */
+  /** The half of `se_tax` deducted from income. */
   se_tax_deduction?: Money;
   /** The § 199A deduction this business's income earns. */
   qbi_deduction?: Money;

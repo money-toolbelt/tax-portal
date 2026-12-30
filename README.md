@@ -31,17 +31,21 @@ worker): add it to the home screen from Safari or Chrome.
   the figures came from the W-2s or from paystubs. Trading says what stays estimated until the 1099-Bs arrive
   (February 15), then the gains by month, each brokerage's short- and
   long-term results, wash sales, splits, sales by symbol and capital loss
-  carryovers. Small business lists the Schedule C rules until the engine
-  sends `business[]` (a provisional shape in `src/types.ts`,
-  `ScheduleCBusiness`, proposed in money-toolbelt/tax-engine#24); then it
-  shows each business with the engine's own explanation and citation for
-  every rule. Rental shows the Schedule E result, a card per
+  carryovers. Small business shows each business on
+  Schedule C (`business[]`): receipts, each Part II line, net profit,
+  start-up costs, equipment and the Form 4562 section 179 limits, with the
+  engine's own explanation and citation for every rule it applied. A
+  business not begun yet says so, with its start-up costs waiting for the
+  year it begins. Then Schedule SE for each person and the
+  household's QBI deduction (Form 8995), each with the engine's rule, and a
+  note where Social Security wages (W-2 boxes 3 and 7) were assumed. Rental shows the Schedule E result, a card per
   property (rents, each expense line, depreciation, net) and the passive
   loss limit.
   Every rule has an "i" tip: what the rule is, why the figure is what it is,
   where the figure came from and its citation (`src/rules/catalog.ts`, linked
   to the statute at Cornell's LII or the form's IRS page); the sentences
-  built from the estimate are in `src/rules/why.ts`.
+  built from the estimate are in `src/rules/why.ts`, and the Small
+  business section's in `src/rules/business.ts`.
 - **Tax year**: the engine's parameters for each year, with citations.
 - **Sources**: who the figures come from, every file in the data root and
   how fresh it is, the figure trails, the scenario and the engine.

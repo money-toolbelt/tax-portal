@@ -4,7 +4,15 @@
 
 import { day, dollars, num } from "../estimate/summary";
 import { fromW2 } from "../estimate/provenance";
-import type { Estimate, FigureTrail, Money, RealizedBook, RealizedSplit, WageLine, WashSales } from "../types";
+import type {
+  Estimate,
+  FigureTrail,
+  Money,
+  RealizedBook,
+  RealizedSplit,
+  WageLine,
+  WashSales,
+} from "../types";
 
 type PassiveLoss = NonNullable<NonNullable<Estimate["income"]>["passive"]>;
 

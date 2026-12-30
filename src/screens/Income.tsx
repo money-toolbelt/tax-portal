@@ -57,8 +57,13 @@ export function kindsOf(est: Estimate): { id: Screen; name: string; value: strin
     {
       id: "business",
       name: "Small business",
-      value: business.length > 0 ? dollars({ amount: String(business.reduce((a, b) => a + (num(b.net_profit) ?? 0), 0)) }) : "—",
-      hint: business.length > 0 ? "Schedule C" : "Schedule C: not in the estimate yet",
+      value: business.length > 0 ? dollars(est.income?.schedule_c_net) : "—",
+      hint:
+        est.business === undefined
+          ? "Schedule C: not in the estimate yet"
+          : business.length === 1
+            ? "Schedule C, one business"
+            : `Schedule C, ${business.length} businesses`,
     },
     { id: "rental", name: "Rental", value: (num(rental) ?? 0) !== 0 ? dollars(rental) : "—", hint: "Schedule E" },
   ];

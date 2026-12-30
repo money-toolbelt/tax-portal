@@ -6,14 +6,14 @@ import { expectNoSidewaysScroll, expectPhoneRules } from "./checks";
 
 // The demo household's figures (invented), as the engine computes them.
 const SCREENS: { hash: string; heading: string | RegExp; figures: (string | RegExp)[] }[] = [
-  { hash: "#/", heading: "Refund of about $3,340", figures: ["$20,660", "$24,000", "Jan 15", "Paid against required"] },
-  { hash: "#/income", heading: "Income", figures: ["$180,000", "$198,000", "$165,800", "Where your taxable income sits"] },
-  { hash: "#/payments", heading: "Payments", figures: ["$20,000", "$3,340"] },
+  { hash: "#/", heading: "Refund of about $1,368", figures: ["$22,632", "$24,000", "Jan 15", "Paid against required"] },
+  { hash: "#/income", heading: "Income", figures: ["$180,000", "$204,923", "$171,339", "Where your taxable income sits"] },
+  { hash: "#/payments", heading: "Payments", figures: ["$20,000", "$1,368"] },
   { hash: "#/wages", heading: "Wages", figures: ["$180,000", "$22,000", "Example Employer Inc. (invented)", "Pay and withholding"] },
   { hash: "#/gains", heading: "Trading", figures: ["Estimated until the 1099-Bs arrive", "$4,000", "$10,000", "$14,000", "Gains by month", "By brokerage", "SAMPLE, 2-for-1", "Sales by account and symbol", "$17,000"] },
-  { hash: "#/business", heading: "Small business", figures: ["Not in the estimate yet", "The rules it will apply", "Schedule C, Form 4562 and Schedule SE"] },
+  { hash: "#/business", heading: "Small business", figures: ["$7,300", "Demo Design Studio (invented)", "Not begun yet."] },
   { hash: "#/rental", heading: "Rental", figures: ["-$500", "Passive loss limit", "Suspended, carried to next year"] },
-  { hash: "#/deductions", heading: "Deductions", figures: ["$32,200", "$23,010"] },
+  { hash: "#/deductions", heading: "Deductions", figures: ["$32,200", "$22,975"] },
   { hash: "#/year", heading: /^Tax year \d{4}$/, figures: ["Standard deduction", "Ordinary brackets"] },
   { hash: "#/sources", heading: "Sources", figures: ["entities.json", "estimates/2026-scenario.json", "Example Employer Inc. (invented)"] },
   { hash: "#/documents", heading: "Documents", figures: ["7 documents", "W-2 Example Employer.pdf", "Sample Brokerage (invented) · 1099", "Inbox"] },
@@ -95,7 +95,7 @@ test("a chart point shows its figures when tapped", async ({ page }) => {
   await page.getByRole("button", { name: /^Jun 15, 2026: paid/ }).click();
   const tip = page.locator(".chart-tip");
   await expect(tip).toContainText("Paid $13,000");
-  await expect(tip).toContainText("Required $9,297");
+  await expect(tip).toContainText("Required $10,184");
   const box = await tip.boundingBox();
   expect(box && box.x).toBeGreaterThanOrEqual(0);
   expect(box && box.x + box.width).toBeLessThanOrEqual(page.viewportSize()?.width ?? 0);
@@ -214,5 +214,28 @@ test("wages show each W-2 line and rental each property's Schedule E, each with 
   await expect(card).toContainText("Rents received");
   await card.getByRole("button", { name: "About Rental depreciation, Demo Rental Home (invented)" }).click();
   await expect(page.locator(".infotip-pop-open")).toContainText("entered in the worksheet");
+  await expectPhoneRules(page);
+});
+
+test("small business shows the begun business's Schedule C and the one not begun yet", async ({ page }) => {
+  await page.goto("./#/business");
+  const business = page.getByRole("dialog", { name: "Small business" });
+  await expect(business).toBeVisible();
+  const cards = business.getByTestId("business");
+  await expect(cards).toHaveCount(2);
+  await expect(cards.first()).toHaveAttribute("aria-label", "Schedule C, Demo Design Studio (invented)");
+  await expect(cards.first()).toContainText("$7,300");
+  await expect(business.getByRole("list", { name: "Self-employment tax, Demo Design Studio (invented)" })).toContainText(
+    "$754",
+  );
+  await expect(business.getByRole("list", { name: "QBI deduction" })).toContainText("$1,385");
+  await expect(business.getByTestId("business-not-begun")).toContainText("$1,200 of start-up costs carry to the year it begins");
+  await cards
+    .first()
+    .getByRole("button", { name: "About Schedule C: profit or loss from a business, Demo Design Studio (invented)" })
+    .click();
+  const tip = page.locator(".infotip-pop-open");
+  await expect(tip).toContainText("Instructions for Schedule C");
+  await expect(tip.getByRole("link").first()).toHaveAttribute("href", /^https:\/\//);
   await expectPhoneRules(page);
 });
