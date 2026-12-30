@@ -436,7 +436,12 @@ describe("small business", () => {
   test("the household's Schedule SE and QBI cards, from the recorded box 3 wages", () => {
     render(<Business estimate={ok(est)} />);
     const se = screen.getByRole("list", { name: "Schedule SE" });
-    expect(se.textContent).toContain("W-2 boxes 3 and 7");
+    const ssRow = within(se)
+      .getAllByRole("listitem")
+      .find((li) => li.textContent?.startsWith("Social Security wages"))!;
+    expect(ssRow.textContent).toContain("W-2 boxes 3 and 7, recorded");
+    expect(ssRow.textContent).toContain("$180,000");
+    expect(ssRow.textContent).not.toContain("Assumed");
     expect(se.textContent).toContain("$4,500");
     expect(screen.queryByTestId("ss-wages-assumed")).toBeNull();
     expect(screen.getByRole("list", { name: "Schedule SE totals" }).textContent).toContain("$377");
@@ -448,7 +453,12 @@ describe("small business", () => {
     const people = est.schedule_se!.people.map((p) => ({ ...p, social_security_wages_assumed: true }));
     render(<Business estimate={ok({ ...est, schedule_se: { ...est.schedule_se!, people } })} />);
     expect(screen.getByTestId("ss-wages-assumed").textContent).toMatch(/^Taxpayer: Social Security wages were assumed/);
-    expect(screen.getByRole("list", { name: "Schedule SE" }).textContent).toContain("Assumed, not recorded");
+    const ssRow = within(screen.getByRole("list", { name: "Schedule SE" }))
+      .getAllByRole("listitem")
+      .find((li) => li.textContent?.startsWith("Social Security wages"))!;
+    // The figure Schedule SE used is the assumption, never shown as box 3.
+    expect(ssRow.textContent).toContain("Assumed (used for the cap)");
+    expect(ssRow.textContent).not.toContain("W-2 boxes 3 and 7");
   });
 
   test("the business not begun says so, with its start-up costs waiting and no SE card", () => {

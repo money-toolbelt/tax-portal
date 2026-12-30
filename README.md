@@ -44,7 +44,8 @@ worker): add it to the home screen from Safari or Chrome.
   Every rule has an "i" tip: what the rule is, why the figure is what it is,
   where the figure came from and its citation (`src/rules/catalog.ts`, linked
   to the statute at Cornell's LII or the form's IRS page); the sentences
-  built from the estimate are in `src/rules/why.ts`.
+  built from the estimate are in `src/rules/why.ts`, and the Small
+  business section's in `src/rules/business.ts`.
 - **Tax year**: the engine's parameters for each year, with citations.
 - **Sources**: who the figures come from, every file in the data root and
   how fresh it is, the figure trails, the scenario and the engine.

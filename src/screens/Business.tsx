@@ -239,7 +239,7 @@ function ScheduleSECard({ est, trails }: { est: Estimate; trails: TrailCtx }) {
             <Row label="Self-employment income" hint="92.35% of it" value={dollars(p.self_employment_income)} />
             <Row
               label="Social Security wages"
-              hint={p.social_security_wages_assumed ? "Assumed, not recorded" : "W-2 boxes 3 and 7"}
+              hint={p.social_security_wages_assumed ? "Assumed (used for the cap)" : "W-2 boxes 3 and 7, recorded"}
               value={dollars(p.social_security_wages)}
             />
             <Row
