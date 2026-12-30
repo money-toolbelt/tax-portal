@@ -184,7 +184,7 @@ test("each kind of income opens from the Income tab, and a rule's tip says what 
   await kinds.getByRole("link", { name: /^Trading/ }).click();
   const sheet = page.getByRole("dialog", { name: "Trading" });
   await expect(sheet).toBeVisible();
-  await sheet.getByRole("button", { name: "About Wash sales" }).first().click();
+  await sheet.getByRole("button", { name: "About Wash sales" }).first().tap();
   const tip = page.locator(".infotip-pop-open");
   await expect(tip).toContainText("What it is");
   await expect(tip).toContainText("This figure");
@@ -202,7 +202,7 @@ test("wages show each W-2 line and rental each property's Schedule E, each with 
   const lines = wages.getByTestId("wage-line");
   await expect(lines).toHaveCount(2);
   await expect(lines.first()).toHaveAttribute("aria-label", "Box 1 and box 2, Example Employer Inc. (invented)");
-  await lines.first().getByRole("button", { name: "About Wages (W-2 box 1), Example Employer Inc. (invented)" }).click();
+  await lines.first().getByRole("button", { name: "About Wages (W-2 box 1), Example Employer Inc. (invented)" }).tap();
   await expect(page.locator(".infotip-pop-open")).toContainText("is named because the payroll feed");
   await expectPhoneRules(page);
   await expect(wages.getByTestId("ss-wages")).toContainText("$180,000");
@@ -213,7 +213,7 @@ test("wages show each W-2 line and rental each property's Schedule E, each with 
   const card = rental.getByTestId("rental-property");
   await expect(card).toHaveAttribute("aria-label", "Schedule E, Demo Rental Home (invented)");
   await expect(card).toContainText("Rents received");
-  await card.getByRole("button", { name: "About Rental depreciation, Demo Rental Home (invented)" }).click();
+  await card.getByRole("button", { name: "About Rental depreciation, Demo Rental Home (invented)" }).tap();
   await expect(page.locator(".infotip-pop-open")).toContainText("entered in the worksheet");
   await expectPhoneRules(page);
 });
@@ -234,7 +234,7 @@ test("small business shows the begun business's Schedule C and the one not begun
   await cards
     .first()
     .getByRole("button", { name: "About Schedule C: profit or loss from a business, Demo Design Studio (invented)" })
-    .click();
+    .tap();
   const tip = page.locator(".infotip-pop-open");
   await expect(tip).toContainText("Instructions for Schedule C");
   await expect(tip.getByRole("link").first()).toHaveAttribute("href", /^https:\/\//);
