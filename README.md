@@ -27,7 +27,8 @@ worker): add it to the home screen from Safari or Chrome.
 - **Wages**, **Trading**, **Small business**, **Rental**: one section per kind
   of income, opened from the Income tab. Wages shows a card per W-2 line
   (`income.wages_by_source`) with box 1 wages and box 2 withholding, the
-  employer named only where a pull and the registry say which, and whether
+  employer named only where a pull and the registry say which, each
+  earner's Social Security wages (boxes 3 and 7, recorded or not), and whether
   the figures came from the W-2s or from paystubs. Trading says what stays estimated until the 1099-Bs arrive
   (February 15), then the gains by month, each brokerage's short- and
   long-term results, wash sales, splits, sales by symbol and capital loss

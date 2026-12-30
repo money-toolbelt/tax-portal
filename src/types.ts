@@ -1018,6 +1018,9 @@ export interface Estimate {
      *  per earner and kind of source. They sum to `wages` and
      *  `payments.federal_withholding_ytd`. Absent from an older engine. */
     wages_by_source?: WageLine[];
+    /** Each earner's Social Security wages (W-2 boxes 3 and 7, summed over
+     *  every W-2), beside the box-1 lines (tax-engine #28). */
+    social_security_wages?: SocialSecurityWages[];
     capital?: {
       net_total?: Money;
       short_term_gains?: Money;
@@ -1931,6 +1934,19 @@ export interface SourceEntry extends HistoryEntry {
 }
 
 /** One line of `income.wages_by_source`. */
+/** One earner's Social Security wages, as the scenario records them. */
+export interface SocialSecurityWages {
+  /** `null` for the filer; `spouse` on a top-level joint return; or the
+   *  `filing_split` spouse. */
+  earner: null | "spouse" | "spouse_a" | "spouse_b";
+  /** `null` when the scenario does not record it (never guessed). */
+  social_security_wages: Money | null;
+  recorded: boolean;
+  path: string;
+  trail?: FigureTrail;
+  citation?: { text: string; url?: string }[];
+}
+
 export interface WageLine {
   /** Dotted: `wages.payroll`, `wages.spouse_b.unlinked`. */
   id: string;

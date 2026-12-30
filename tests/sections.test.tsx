@@ -142,6 +142,47 @@ describe("the kinds of income", () => {
 });
 
 describe("wages", () => {
+  test("box 3 per earner: the demo's recorded figure, with its rule", () => {
+    render(<Wages estimate={ok(est)} employers={[]} />);
+    const card = screen.getByTestId("ss-wages");
+    const rows = within(card).getAllByRole("listitem");
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.textContent).toContain("Recorded");
+    expect(rows[0]!.textContent).toContain("$180,000");
+    const tip = open("About Social Security wages (W-2 boxes 3 and 7)");
+    expect(tip.textContent).toContain("$180,000 recorded across every W-2, as social_security_wages.");
+    expect(within(tip).getByRole("link", { name: "Form W-2" }).getAttribute("href")).toBe(
+      "https://www.irs.gov/forms-pubs/about-form-w-2",
+    );
+  });
+
+  test("box 3 not recorded reads as such, never as $0; each spouse is named on a joint return", () => {
+    const social_security_wages = [
+      { earner: null, social_security_wages: null, recorded: false, path: "social_security_wages" },
+      {
+        earner: "spouse" as const,
+        social_security_wages: { amount: "38200.00", currency: "USD" },
+        recorded: true,
+        path: "spouse_social_security_wages",
+      },
+    ];
+    render(<Wages estimate={ok({ ...est, income: { ...est.income!, social_security_wages } })} employers={[]} />);
+    const rows = within(screen.getByTestId("ss-wages")).getAllByRole("listitem").map((li) => li.textContent);
+    expect(rows[0]).toContain("Taxpayer");
+    expect(rows[0]).toContain("Not recorded");
+    expect(rows[0]).not.toContain("$0");
+    expect(rows[1]).toContain("Spouse");
+    expect(rows[1]).toContain("$38,200");
+    expect(open("About Social Security wages (W-2 boxes 3 and 7), Taxpayer").textContent).toContain(
+      "Not recorded. Enter boxes 3 and 7 of every W-2, summed, as social_security_wages",
+    );
+  });
+
+  test("an engine without box 3 shows no card", () => {
+    render(<Wages estimate={ok({ ...est, income: { ...est.income!, social_security_wages: undefined } })} employers={[]} />);
+    expect(screen.queryByTestId("ss-wages")).toBeNull();
+  });
+
   const files = (text?: string): Record<string, string> => (text === undefined ? {} : { "entities.json": text });
   test.each([
     ["the demo registry", demoFiles["entities.json"], [{ name: "Example Employer Inc. (invented)", status: "active" }]],

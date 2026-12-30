@@ -13,8 +13,8 @@ import { day, dollars, num } from "../estimate/summary";
 import { RULES } from "../rules/catalog";
 import { PATHS } from "../estimate/paths";
 import type { Employer } from "../estimate/registry";
-import { distinctNames, earnerLabel, wageLineName, wageLineTitle, wageLineWhy, wagesSource } from "../rules/why";
-import type { Estimate, WageLine } from "../types";
+import { distinctNames, earnerLabel, ssWagesWhy, wageLineName, wageLineTitle, wageLineWhy, wagesSource } from "../rules/why";
+import type { Estimate, SocialSecurityWages, WageLine } from "../types";
 import { asOfLine, PageHead, WithEstimate } from "./common";
 
 export function Wages({ estimate, employers }: { estimate: EstimateState; employers: Employer[] }) {
@@ -39,6 +39,7 @@ export function Wages({ estimate, employers }: { estimate: EstimateState; employ
             ) : (
               <EmployersCard employers={employers} />
             )}
+            <SocialSecurityWagesCard earners={est.income?.social_security_wages ?? []} trails={trails} />
             <PayCard est={est} trails={trails} />
             <AdditionalMedicareCard est={est} />
           </>
@@ -89,6 +90,38 @@ function WageLinesCards({ lines, trails }: { lines: WageLine[]; trails: TrailCtx
         </Section>
       ))}
     </>
+  );
+}
+
+/** Each earner's W-2 boxes 3 and 7, summed over every W-2: recorded, or
+ *  said to be missing. One figure per earner, not per employer. */
+function SocialSecurityWagesCard({ earners, trails }: { earners: SocialSecurityWages[]; trails: TrailCtx }) {
+  if (earners.length === 0) return null;
+  return (
+    <Section title="Social Security wages" subtitle="W-2 boxes 3 and 7, every W-2 together">
+      <ul className="rows" aria-label="Social Security wages" data-testid="ss-wages">
+        {earners.map((e) => {
+          const who = earnerLabel(e.earner) ?? (earners.length > 1 ? "Taxpayer" : "Boxes 3 and 7");
+          return (
+            <Row
+              key={e.path}
+              label={who}
+              hint={e.recorded ? "Recorded" : "Not recorded"}
+              extra={
+                <RuleTip
+                  rule={RULES.socialSecurityWages}
+                  why={ssWagesWhy(e)}
+                  paths={[e.path]}
+                  trails={trails}
+                  context={earners.length > 1 ? who : undefined}
+                />
+              }
+              value={e.social_security_wages ? dollars(e.social_security_wages) : "—"}
+            />
+          );
+        })}
+      </ul>
+    </Section>
   );
 }
 
