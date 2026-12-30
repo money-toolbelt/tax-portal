@@ -13,8 +13,8 @@ import { day, dollars, num } from "../estimate/summary";
 import { RULES } from "../rules/catalog";
 import { PATHS } from "../estimate/paths";
 import type { Employer } from "../estimate/registry";
-import { wagesSource } from "../rules/why";
-import type { Estimate } from "../types";
+import { distinctNames, earnerLabel, wageLineName, wageLineTitle, wageLineWhy, wagesSource } from "../rules/why";
+import type { Estimate, WageLine } from "../types";
 import { asOfLine, PageHead, WithEstimate } from "./common";
 
 export function Wages({ estimate, employers }: { estimate: EstimateState; employers: Employer[] }) {
@@ -34,13 +34,61 @@ export function Wages({ estimate, employers }: { estimate: EstimateState; employ
             <p className={`callout${source.fromW2 ? "" : " callout-warn"}`} data-testid="wages-source">
               {source.text}
             </p>
-            <EmployersCard employers={employers} />
+            {est.income?.wages_by_source?.length ? (
+              <WageLinesCards lines={est.income.wages_by_source} trails={trails} />
+            ) : (
+              <EmployersCard employers={employers} />
+            )}
             <PayCard est={est} trails={trails} />
             <AdditionalMedicareCard est={est} />
           </>
         );
       }}
     </WithEstimate>
+  );
+}
+
+/** One card per W-2 line the estimate carries: the employer (named only
+ *  where a pull and the registry say which), its box 1 and box 2. */
+function WageLinesCards({ lines, trails }: { lines: WageLine[]; trails: TrailCtx }) {
+  const names = distinctNames(lines.map(wageLineName));
+  return (
+    <>
+      {lines.map((line, i) => (
+        <Section key={line.id} title={wageLineTitle(line)} subtitle={earnerLabel(line.earner) ?? "W-2"}>
+          <ul className="rows" aria-label={`Box 1 and box 2, ${names[i]}`} data-testid="wage-line">
+            <Row
+              label="Wages"
+              hint="Box 1"
+              extra={
+                <RuleTip
+                  rule={RULES.wages}
+                  why={wageLineWhy(line)}
+                  paths={[line.wages_path]}
+                  trails={trails}
+                  context={names[i]}
+                />
+              }
+              value={dollars(line.wages)}
+            />
+            <Row
+              label="Federal tax withheld"
+              hint="Box 2, year to date"
+              extra={
+                <RuleTip
+                  rule={RULES.withholding}
+                  why={`${dollars(line.federal_withholding)} withheld by this employer so far.`}
+                  paths={[line.withholding_path]}
+                  trails={trails}
+                  context={names[i]}
+                />
+              }
+              value={dollars(line.federal_withholding)}
+            />
+          </ul>
+        </Section>
+      ))}
+    </>
   );
 }
 

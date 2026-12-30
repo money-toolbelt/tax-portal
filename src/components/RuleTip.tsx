@@ -15,6 +15,7 @@ export function RuleTip({
   why,
   paths = [],
   trails,
+  context,
 }: {
   rule: Pick<Rule, "title" | "what" | "cites">;
   /** Why the figure is what it is, from the estimate. */
@@ -22,11 +23,14 @@ export function RuleTip({
   /** The input figures behind it, whose trails the tip shows. */
   paths?: string[];
   trails?: TrailCtx;
+  /** Which card the tip belongs to, where the same rule shows on several
+   *  (each employer, each property): added to the button's name. */
+  context?: string;
 }) {
   const trailed = trails ? trailedPaths(paths, trails.provenance) : [];
   return (
     <span className="figure-trail rule-tip" data-rule={rule.title}>
-      <InfoTip label={`About ${rule.title}`} wide>
+      <InfoTip label={`About ${rule.title}${context ? `, ${context}` : ""}`} wide>
         <span className="rule">
           <span className="rule-title">{rule.title}</span>
           <span className="rule-part">

@@ -25,16 +25,19 @@ worker): add it to the home screen from Safari or Chrome.
 - **Income**, **Payments**, **Deductions**: the drill-downs, from the
   engine's `tax-estimate/v1` answer.
 - **Wages**, **Trading**, **Small business**, **Rental**: one section per kind
-  of income, opened from the Income tab. Wages names the employers, the W-2
-  pay and withholding, and whether the figures came from the W-2s or from
-  paystubs. Trading says what stays estimated until the 1099-Bs arrive
+  of income, opened from the Income tab. Wages shows a card per W-2 line
+  (`income.wages_by_source`) with box 1 wages and box 2 withholding, the
+  employer named only where a pull and the registry say which, and whether
+  the figures came from the W-2s or from paystubs. Trading says what stays estimated until the 1099-Bs arrive
   (February 15), then the gains by month, each brokerage's short- and
   long-term results, wash sales, splits, sales by symbol and capital loss
   carryovers. Small business lists the Schedule C rules until the engine
   sends `business[]` (a provisional shape in `src/types.ts`,
   `ScheduleCBusiness`, proposed in money-toolbelt/tax-engine#24); then it
   shows each business with the engine's own explanation and citation for
-  every rule. Rental shows the Schedule E result and the passive loss limit.
+  every rule. Rental shows the Schedule E result, a card per
+  property (rents, each expense line, depreciation, net) and the passive
+  loss limit.
   Every rule has an "i" tip: what the rule is, why the figure is what it is,
   where the figure came from and its citation (`src/rules/catalog.ts`, linked
   to the statute at Cornell's LII or the form's IRS page); the sentences

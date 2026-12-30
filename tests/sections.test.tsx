@@ -17,10 +17,16 @@ import { employersOf, entitiesIn } from "../src/estimate/registry";
 import {
   bookWashTotal,
   due1099B,
+  distinctNames,
+  earnerLabel,
   passiveWhy,
+  rentalExpenses,
   splitSharesAfter,
   splitWhy,
   stillEstimated,
+  wageLineName,
+  wageLineTitle,
+  wageLineWhy,
   wagesSource,
   washWhy,
 } from "../src/rules/why";
@@ -28,7 +34,7 @@ import { Gains } from "../src/screens/Gains";
 import { kindsOf } from "../src/screens/Income";
 import { Rental } from "../src/screens/Rental";
 import { Wages } from "../src/screens/Wages";
-import type { Estimate, FigureTrail, RealizedBook, RealizedSplit } from "../src/types";
+import type { Estimate, FigureTrail, RealizedBook, RealizedSplit, WageLine } from "../src/types";
 
 let est: Estimate;
 beforeAll(async () => {
@@ -45,10 +51,10 @@ afterEach(() => {
 });
 
 const ok = (e: Estimate) => ({ kind: "ok" as const, est: e, year: e.tax_year });
-const open = (name: string) => {
-  const button = screen.getAllByRole("button", { name })[0]!;
+const open = (name: string, nth = 0) => {
+  const button = screen.getAllByRole("button", { name }).at(nth)!;
   fireEvent.click(button);
-  return screen.getAllByRole("group", { name })[0]!;
+  return screen.getAllByRole("group", { name }).at(nth)!;
 };
 
 describe("the rule catalog", () => {
@@ -179,14 +185,68 @@ describe("wages", () => {
     expect(wagesSource(undefined).text).toMatch(/^Entered in the scenario/);
   });
 
-  test("the screen shows the employer, the pay and the withholding, each with its rule", () => {
+  const line = (over: Partial<WageLine>): WageLine => ({
+    id: "wages.payroll",
+    earner: null,
+    source: "payroll",
+    employer: null,
+    entity_id: null,
+    wages: { amount: "1000.00" },
+    federal_withholding: { amount: "100.00" },
+    wages_path: "wages",
+    withholding_path: "federal_withholding_ytd",
+    ...over,
+  });
+  test.each([
+    ["a named payroll line", line({ employer: "Demo Employer (invented)" }), "Demo Employer (invented)", /is named because the payroll feed/],
+    ["a payroll line no entity links", line({}), "Employer not named", /^No employer is named/],
+    ["a hand-entered line", line({ source: "unlinked" }), "Another employer, entered by hand", /^Entered by hand/],
+  ])("a wage line's title and reason: %s", (_, l, title, why) => {
+    expect(wageLineTitle(l)).toBe(title);
+    expect(wageLineWhy(l)).toMatch(why);
+  });
+
+  test("cards whose names repeat are told apart by position", () => {
+    expect(distinctNames(["A", "B", "A", "A"])).toEqual(["A", "B", "A (2)", "A (3)"]);
+    expect(wageLineName(line({ employer: "Demo Employer (invented)", earner: "spouse_b" }))).toBe(
+      "Demo Employer (invented), Spouse B",
+    );
+  });
+
+  test("the earner is named only in a split", () => {
+    expect([earnerLabel(null), earnerLabel("spouse_a"), earnerLabel("spouse_b")]).toEqual([
+      undefined,
+      "Spouse A",
+      "Spouse B",
+    ]);
+  });
+
+  test("the screen shows each W-2 line, the pay and the withholding, each with its rule", () => {
     render(<Wages estimate={ok(est)} employers={employersOf(entitiesIn(demoFiles))} />);
     expect(screen.getByRole("heading", { level: 1, name: "Wages" })).toBeTruthy();
-    expect(screen.getByText("Example Employer Inc. (invented)")).toBeTruthy();
+    const lines = screen.getAllByTestId("wage-line");
+    expect(lines.map((l) => l.getAttribute("aria-label"))).toEqual([
+      "Box 1 and box 2, Example Employer Inc. (invented)",
+      "Box 1 and box 2, Another employer, entered by hand",
+    ]);
+    expect(within(lines[0]!).getByText("$140,000")).toBeTruthy();
+    expect(within(lines[1]!).getByText("$4,000")).toBeTruthy();
     expect(screen.getByText("Federal tax withheld for the year")).toBeTruthy();
-    const tip = open("About Federal income tax withheld (W-2 box 2)");
-    expect(tip.textContent).toContain("$20,000 withheld through Dec 14, 2026, and $2,000 more planned by the year end.");
-    expect(screen.getByTestId("wages-source").textContent).toMatch(/^Entered in the scenario/);
+    expect(open("About Wages (W-2 box 1), Example Employer Inc. (invented)").textContent).toContain(
+      "Example Employer Inc. (invented) is named because the payroll feed",
+    );
+    cleanup();
+    render(<Wages estimate={ok(est)} employers={employersOf(entitiesIn(demoFiles))} />);
+    const total = open("About Federal income tax withheld (W-2 box 2)");
+    expect(total.textContent).toContain("$20,000 withheld through Dec 14, 2026, and $2,000 more planned by the year end.");
+    expect(screen.getByTestId("wages-source").textContent).toMatch(/^From paystubs \(demo-payroll, as of 2026-12-12\)/);
+  });
+
+  test("an engine without the lines shows the registry's employers", () => {
+    const older = { ...est, income: { ...est.income, wages_by_source: undefined } };
+    render(<Wages estimate={ok(older)} employers={employersOf(entitiesIn(demoFiles))} />);
+    expect(screen.queryAllByTestId("wage-line")).toHaveLength(0);
+    expect(screen.getByText("Example Employer Inc. (invented)")).toBeTruthy();
   });
 });
 
@@ -362,6 +422,38 @@ describe("rental", () => {
     expect(screen.getByText("Suspended, carried to next year")).toBeTruthy();
     const tip = open("About Passive activity loss limit");
     expect(tip.textContent).toContain("Income for the allowance is $198,000, so the allowance is $0.");
+  });
+
+  test("a property's expense lines: the form's order, zeros left out, a new line by its own name", () => {
+    const m = (amount: string) => ({ amount });
+    expect(
+      rentalExpenses({
+        rents: m("24000.00"),
+        repairs: m("2000.00"),
+        mortgage_interest: m("8000.00"),
+        hoa: m("0.00"),
+        depreciation: m("9000.00"),
+        pest_control: m("120.00"),
+      }).map((e) => [e.label, e.amount.amount]),
+    ).toEqual([
+      ["Mortgage interest", "8000.00"],
+      ["Repairs", "2000.00"],
+      ["pest control", "120.00"],
+    ]);
+  });
+
+  test("each property's lines, depreciation and net, each with its rule", () => {
+    render(<Rental estimate={ok(est)} />);
+    const card = screen.getByTestId("rental-property");
+    expect(card.getAttribute("aria-label")).toBe("Schedule E, Demo Rental Home (invented)");
+    expect(within(card).getByText("Rents received")).toBeTruthy();
+    expect(within(card).getByText("$24,000")).toBeTruthy();
+    expect(within(card).getByText("Mortgage interest")).toBeTruthy();
+    expect(within(card).getByText("Net")).toBeTruthy();
+    expect(open("About Rental depreciation, Demo Rental Home (invented)").textContent).toContain(
+      "$9,000, entered in the worksheet.",
+    );
+    expect(screen.queryByRole("button", { name: "About Rental depreciation" })).toBeNull();
   });
 
   test("no rental, no figures", () => {
