@@ -79,12 +79,32 @@ describe("the demo, computed by the engine", () => {
 
   test("the books and symbols add up to the figure, under the registry's invented name", () => {
     const books = est.realized!.breakdown!;
-    expect(books.map((b) => b.label)).toEqual(["Sample Brokerage (invented)"]);
-    const book = books[0]!;
-    const st = book.symbols.reduce((t, s) => t + Number(s.short_term.gain), 0);
-    const lt = book.symbols.reduce((t, s) => t + Number(s.long_term.gain), 0);
-    expect([st, lt]).toEqual([Number(book.short_term.gain), Number(book.long_term.gain)]);
-    expect(Number(book.short_term.wash_disallowed)).toBe(1000);
+    expect(books.map((b) => b.label)).toEqual(["Example Brokerage (invented)", "Sample Brokerage (invented)"]);
+    for (const book of books) {
+      const st = book.symbols.reduce((t, s) => t + Number(s.short_term.gain), 0);
+      const lt = book.symbols.reduce((t, s) => t + Number(s.long_term.gain), 0);
+      expect([st, lt]).toEqual([Number(book.short_term.gain), Number(book.long_term.gain)]);
+    }
+    const total = books.reduce((t, b) => t + Number(b.short_term.gain), 0);
+    expect(total).toBe(Number(est.realized!.short_term?.amount));
+    expect(Number(books[1]!.short_term.wash_disallowed)).toBe(1000);
+  });
+
+  test("a 2-for-1 split at the second brokerage, applied before its sale", () => {
+    expect(est.realized!.splits).toMatchObject([
+      { label: "Example Brokerage (invented)", symbol: "SAMPLE", date: "2026-07-01", ratio: { new: 2, old: 1 }, held_before: "100", problems: [] },
+    ]);
+    expect(est.realized!.unmatched_closes).toBe(0);
+  });
+
+  test("a short-term loss carried in from last year, and a rental loss the passive limit suspends", () => {
+    const c = est.income!.capital!;
+    expect(c.short_term_carryforward_applied?.amount).toBe("2000.00");
+    expect(c.short_term_net?.amount).toBe("4000.00");
+    const p = est.income!.passive!;
+    expect(p.rental_net?.amount).toBe("-500.00");
+    expect(p.allowed?.amount).toBe("0.00");
+    expect(p.suspended_carryforward?.amount).toBe("500.00");
   });
 });
 
@@ -114,7 +134,7 @@ describe("the screens", () => {
   test("the overview shows the headline and links every drill-down", () => {
     render(<Overview estimate={{ kind: "ok", est, year: 2026 }} workspace={workspace} />);
     expect(screen.getByTestId("headline").textContent).toBe("Refund of about $3,340");
-    for (const name of [/^Income/, /^Gains/, /^Deductions/, /^Payments/, /^Tax year/, /^Sources/]) {
+    for (const name of [/^Income/, /^Wages/, /^Trading/, /^Deductions/, /^Payments/, /^Tax year/, /^Sources/]) {
       expect(screen.getByRole("link", { name })).toBeTruthy();
     }
     // The engine's warnings are shown as it wrote them.

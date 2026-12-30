@@ -13,28 +13,10 @@ import type { FileMeta } from "../drive/root";
 import type { Engine } from "../engine/engine";
 import { scenarioIn, type EstimateState } from "../estimate/compute";
 import { PageHead } from "./common";
+import { entitiesIn } from "../estimate/registry";
 
 /** A file older than this many days is marked as getting old. */
 export const STALE_DAYS = 30;
-
-interface Entity {
-  id?: string;
-  name?: string;
-  kind?: string;
-  expected_forms?: string[];
-  status?: string;
-}
-
-export function entitiesIn(files: Record<string, string>): Entity[] | null {
-  const text = files["entities.json"];
-  if (text === undefined) return null;
-  try {
-    const v = JSON.parse(text) as { entities?: unknown };
-    return Array.isArray(v.entities) ? (v.entities as Entity[]) : [];
-  } catch {
-    return [];
-  }
-}
 
 const KINDS: Record<string, string> = { employer: "Employer", brokerage: "Brokerage", bank: "Bank" };
 const kindLabel = (k?: string) => (k ? (KINDS[k] ?? k.charAt(0).toUpperCase() + k.slice(1).replaceAll("-", " ")) : "Source");

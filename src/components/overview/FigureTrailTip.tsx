@@ -253,19 +253,28 @@ export function FiguresTrailTip({
   paths: string[];
   ctx: TrailCtx;
 }) {
-  const trailed = trailedPaths(paths, ctx.provenance);
-  if (trailed.length === 0) return null;
+  if (trailedPaths(paths, ctx.provenance).length === 0) return null;
   return (
     <span className="figure-trail">
       <InfoTip label={label} wide>
-        {trailed.map((p) => (
-          <span key={p} className="trail-figure" data-figure={p}>
-            <code className="trail-path">{p}</code>
-            <TrailBody path={p} trail={ctx.provenance![p] as FigureTrail} ctx={ctx} />
-          </span>
-        ))}
+        <TrailBlocks paths={paths} ctx={ctx} />
       </InfoTip>
     </span>
+  );
+}
+
+/** Each trailed figure of `paths` by path, then its trail: the body of a
+ *  tip for a row read from several figures, and of a rule's tip. */
+export function TrailBlocks({ paths, ctx }: { paths: string[]; ctx: TrailCtx }) {
+  return (
+    <>
+      {trailedPaths(paths, ctx.provenance).map((p) => (
+        <span key={p} className="trail-figure" data-figure={p}>
+          <code className="trail-path">{p}</code>
+          <TrailBody path={p} trail={ctx.provenance![p] as FigureTrail} ctx={ctx} />
+        </span>
+      ))}
+    </>
   );
 }
 

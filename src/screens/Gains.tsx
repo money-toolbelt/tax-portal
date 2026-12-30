@@ -1,18 +1,26 @@
-// Gains: the year's sales by month and by book and symbol, short- and
-// long-term results, how the net is taxed, the net investment income tax,
-// and the losses banked for later years.
+// Trading: the year's sales apart from wages. What is still estimated until
+// the 1099-Bs arrive, the gains by month, each brokerage's short- and
+// long-term results, wash sales, splits, sales by book and symbol, capital
+// loss carryovers, how the net is taxed and the net investment income tax.
+// Each rule carries its guidance behind a RuleTip; the cards are in
+// components/trading and their explanations in rules/why.
 
 import { Bars } from "../shell/icons";
 import { BarList } from "../charts/Charts";
 import { MonthChart, type MonthPoint } from "../charts/Months";
 import { SalesByBook } from "../components/gains/Sales";
-import { Row } from "../components/overview/panels";
-import { BankedLosses } from "../components/overview/TaxPanels";
+import type { TrailCtx } from "../components/overview/FigureTrailTip";
 import { Section } from "../components/overview/ui";
 import "../components/overview/overview.css";
+import { ByBrokerage } from "../components/trading/ByBrokerage";
+import { CapitalCard, NiitCard, RatesCard } from "../components/trading/Capital";
+import { CarryoversCard } from "../components/trading/Carryovers";
+import { SplitsCard } from "../components/trading/Splits";
+import { StillEstimated } from "../components/trading/StillEstimated";
+import { WashSalesCard } from "../components/trading/WashSales";
 import { State } from "../components/ui";
 import type { EstimateState } from "../estimate/compute";
-import { dollars, num } from "../estimate/summary";
+import { num } from "../estimate/summary";
 import type { Estimate, RealizedBook, RealizedMonth } from "../types";
 import { asOfLine, PageHead, WithEstimate } from "./common";
 
@@ -20,17 +28,23 @@ export function Gains({ estimate }: { estimate: EstimateState }) {
   return (
     <WithEstimate estimate={estimate}>
       {(est) => {
-        const trails = { provenance: est.provenance, decisions: undefined, focus: null };
+        const trails: TrailCtx = { provenance: est.provenance, decisions: undefined, focus: null };
         const c = est.income?.capital;
-        const any = [c?.short_term_net, c?.long_term_net, c?.net_total, c?.capital_gain_distributions].some((m) => (num(m) ?? 0) !== 0);
+        const any = [c?.short_term_net, c?.long_term_net, c?.net_total, c?.capital_gain_distributions].some(
+          (m) => (num(m) ?? 0) !== 0,
+        );
         return (
           <>
-            <PageHead title="Gains" overline={asOfLine(est)} />
+            <PageHead title="Trading" overline={asOfLine(est)} />
             {any || est.realized?.by_month ? (
               <>
+                <StillEstimated est={est} />
                 <GainsByMonth est={est} />
+                <ByBrokerage est={est} />
+                <WashSalesCard est={est} />
+                <SplitsCard est={est} />
                 <SalesCard est={est} />
-                {any && <CapitalCard est={est} />}
+                {any && <CapitalCard est={est} trails={trails} />}
                 {any && <RatesCard est={est} />}
               </>
             ) : (
@@ -38,8 +52,8 @@ export function Gains({ estimate }: { estimate: EstimateState }) {
                 <p>Sales and fund distributions show here once the scenario has them.</p>
               </State>
             )}
+            <CarryoversCard est={est} trails={trails} />
             <NiitCard est={est} />
-            <BankedLosses income={est.income} warnings={est.warnings} trails={trails} />
           </>
         );
       }}
@@ -106,7 +120,8 @@ function GainsByMonth({ est }: { est: Estimate }) {
         {head("The year's net results by holding period, from the scenario.")}
         <p className="chart-note" data-testid="months-none">
           <b>No trades captured for {est.tax_year}</b>
-          Gains by month come from a brokerage&apos;s trades in the data root. The scenario&apos;s figures carry no dates.
+          Gains by month come from a brokerage&apos;s trades in the data root. The scenario&apos;s figures carry no
+          dates.
         </p>
         <ByTerm est={est} />
       </>
@@ -153,66 +168,6 @@ function SalesCard({ est }: { est: Estimate }) {
   return (
     <Section title="Sales by account and symbol" subtitle="Form 8949's columns, from the captured trades">
       <SalesByBook books={books} />
-    </Section>
-  );
-}
-
-function CapitalCard({ est }: { est: Estimate }) {
-  const c = est.income?.capital;
-  const stApplied = num(c?.short_term_carryforward_applied) ?? 0;
-  const ltApplied = num(c?.long_term_carryforward_applied) ?? 0;
-  return (
-    <Section title="Capital gains" subtitle="Projected for the full year">
-      <ul className="rows">
-        <Row label="Short-term" hint="Held a year or less" value={dollars(c?.short_term_net)} />
-        <Row label="Long-term" hint="Held more than a year" value={dollars(c?.long_term_net)} />
-        {(num(c?.capital_gain_distributions) ?? 0) > 0 && (
-          <Row label="Of it, fund distributions" value={dollars(c?.capital_gain_distributions)} />
-        )}
-        {stApplied + ltApplied > 0 && (
-          <Row label="Losses carried in, applied" value={`−${dollars({ amount: String(stApplied + ltApplied) })}`} />
-        )}
-        <Row total label="Net capital gain" value={dollars(c?.net_total)} />
-        {(num(c?.deductible_loss) ?? 0) > 0 && (
-          <Row label="Net loss deducted from other income" hint={`Up to ${dollars(c?.loss_cap)} a year`} value={dollars(c?.deductible_loss)} />
-        )}
-      </ul>
-    </Section>
-  );
-}
-
-function RatesCard({ est }: { est: Estimate }) {
-  const c = est.income?.capital;
-  const bands = est.tax?.preferential_bands ?? [];
-  return (
-    <Section title="How the gains are taxed">
-      <ul className="rows">
-        <Row label="At ordinary rates" hint="Short-term gains" value={dollars(c?.ordinary_component)} />
-        <Row label="At capital-gain rates" hint="Long-term gains and qualified dividends" value={dollars(est.taxable_income?.preferential)} />
-        {bands.map((b, i) => (
-          <Row key={i} label={`At ${b.rate}`} hint={`On ${dollars(b.income)}`} value={dollars(b.tax)} />
-        ))}
-        <Row total label="Capital-gain rate tax" value={dollars(est.tax?.preferential)} />
-      </ul>
-    </Section>
-  );
-}
-
-function NiitCard({ est }: { est: Estimate }) {
-  const n = est.surtaxes?.niit;
-  if (!n) return null;
-  const owed = (num(n.liability) ?? 0) > 0;
-  return (
-    <Section
-      title="Net investment income tax"
-      subtitle={owed ? undefined : `None this year: income is under the ${dollars(n.threshold)} threshold`}
-      right={<span className={`pill ${owed ? "pill-warn" : "pill-ok"}`}>{owed ? n.rate : "None"}</span>}
-    >
-      <ul className="rows">
-        <Row label="Net investment income" value={dollars(n.net_investment_income)} />
-        <Row label="Income over the threshold" hint={`Threshold ${dollars(n.threshold)}`} value={dollars(n.magi_over_threshold)} />
-        <Row total label="Tax" value={dollars(n.liability)} />
-      </ul>
     </Section>
   );
 }

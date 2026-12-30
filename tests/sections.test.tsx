@@ -1,0 +1,372 @@
+// @vitest-environment jsdom
+// The income sections: the rule catalog and its tip, and the Wages, Trading,
+// Small business and Rental screens against the demo's estimate and edited
+// copies of it. Every figure is the demo's, which is invented.
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
+import { RuleTip } from "../src/components/RuleTip";
+import { DEMO_AS_OF, demoFiles } from "../src/demo";
+import { loadEngine } from "../src/engine/engine";
+import { computeEstimate } from "../src/estimate/compute";
+import { BUSINESS_RULES, RULES } from "../src/rules/catalog";
+import { Business } from "../src/screens/Business";
+import { StillEstimated } from "../src/components/trading/StillEstimated";
+import { rentalPaths } from "../src/estimate/paths";
+import { fromW2 } from "../src/estimate/provenance";
+import { employersOf, entitiesIn } from "../src/estimate/registry";
+import {
+  bookWashTotal,
+  due1099B,
+  passiveWhy,
+  splitSharesAfter,
+  splitWhy,
+  stillEstimated,
+  wagesSource,
+  washWhy,
+} from "../src/rules/why";
+import { Gains } from "../src/screens/Gains";
+import { kindsOf } from "../src/screens/Income";
+import { Rental } from "../src/screens/Rental";
+import { Wages } from "../src/screens/Wages";
+import type { Estimate, FigureTrail, RealizedBook, RealizedSplit } from "../src/types";
+
+let est: Estimate;
+beforeAll(async () => {
+  const r = computeEstimate(await loadEngine(), demoFiles, { asOf: DEMO_AS_OF });
+  if (r.kind !== "ok") throw new Error("the demo did not compute");
+  est = r.est;
+});
+beforeEach(() => {
+  vi.stubGlobal("matchMedia", (q: string) => ({ matches: false, media: q, addEventListener: () => {}, removeEventListener: () => {} }));
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+const ok = (e: Estimate) => ({ kind: "ok" as const, est: e, year: e.tax_year });
+const open = (name: string) => {
+  const button = screen.getAllByRole("button", { name })[0]!;
+  fireEvent.click(button);
+  return screen.getAllByRole("group", { name })[0]!;
+};
+
+describe("the rule catalog", () => {
+  test("every rule says what it is and cites a statute, regulation or IRS form, each with a link", () => {
+    for (const [id, rule] of Object.entries(RULES)) {
+      expect(rule.what.length, id).toBeGreaterThan(40);
+      expect(rule.cites.length, id).toBeGreaterThan(0);
+      for (const c of rule.cites) {
+        expect(c.text).toMatch(/^(IRC §|Treas\. Reg\. §|Form |Schedule |Publication )/);
+        expect(c.url).toMatch(/^https:\/\/www\.(law\.cornell\.edu\/(uscode\/text\/26|cfr\/text\/26)|irs\.gov\/forms-pubs\/about-)/);
+      }
+    }
+  });
+
+  test("a statute's link names its section", () => {
+    for (const rule of Object.values(RULES)) {
+      for (const c of rule.cites.filter((x) => x.text.startsWith("IRC §"))) {
+        const section = /IRC § (\w+)/.exec(c.text)![1];
+        expect(c.url).toBe(`https://www.law.cornell.edu/uscode/text/26/${section}`);
+      }
+    }
+  });
+
+  test("the business rules are the ones the Schedule C engine is asked for", () => {
+    expect(BUSINESS_RULES).toEqual([
+      "scheduleC",
+      "startupCosts",
+      "placedInService",
+      "section179",
+      "bonusDepreciation",
+      "deMinimis",
+      "businessUse",
+      "seTax",
+      "qbi",
+    ]);
+  });
+});
+
+describe("the rule tip", () => {
+  test("says what the rule is, why the figure is what it is, where it came from and the citation", () => {
+    const trail: FigureTrail = { kind: "pulled", provider: "insp", as_of: "2026-12-01" };
+    render(
+      <RuleTip
+        rule={RULES.wages}
+        why="$1,000 across all W-2s."
+        paths={["wages"]}
+        trails={{ provenance: { wages: trail } }}
+      />,
+    );
+    const tip = open("About Wages (W-2 box 1)");
+    expect(tip.textContent).toContain("What it is");
+    expect(tip.textContent).toContain(RULES.wages.what);
+    expect(tip.textContent).toContain("$1,000 across all W-2s.");
+    expect(tip.textContent).toContain("machine: insp as of 2026-12-01");
+    const link = within(tip).getByRole("link", { name: "IRC § 61(a)(1)" });
+    expect(link.getAttribute("href")).toBe("https://www.law.cornell.edu/uscode/text/26/61");
+    expect(link.getAttribute("target")).toBe("_blank");
+  });
+
+  test("leaves out the parts it has nothing for", () => {
+    render(<RuleTip rule={RULES.qbi} />);
+    const tip = open("About Qualified business income deduction");
+    expect(tip.textContent).not.toContain("This figure");
+    expect(tip.textContent).not.toContain("Where it came from");
+  });
+});
+
+describe("the kinds of income", () => {
+  test("lead the Income screen: wages, trading, business and rental, each a section", () => {
+    expect(kindsOf(est).map((k) => [k.id, k.name, k.value])).toEqual([
+      ["wages", "Wages", "$180,000"],
+      ["gains", "Trading", "$14,000"],
+      ["business", "Small business", "—"],
+      ["rental", "Rental", "-$500"],
+    ]);
+    expect(kindsOf(est)[1]!.hint).toBe("Estimated until the 1099-Bs arrive");
+    expect(kindsOf({ ...est, as_of: "2027-02-15" })[1]!.hint).toBe("Check against the 1099-Bs");
+  });
+});
+
+describe("wages", () => {
+  const files = (text?: string): Record<string, string> => (text === undefined ? {} : { "entities.json": text });
+  test.each([
+    ["the demo registry", demoFiles["entities.json"], [{ name: "Example Employer Inc. (invented)", status: "active" }]],
+    ["no registry", undefined, []],
+    ["a registry that does not read", "not json", []],
+    ["a registry with no entities list", "{}", []],
+    [
+      "brokerages, a nameless employer and a closed one",
+      JSON.stringify({
+        entities: [
+          { kind: "brokerage", name: "Sample Brokerage (invented)" },
+          { kind: "employer" },
+          { kind: "employer", name: "Former Employer (invented)", status: "closed" },
+        ],
+      }),
+      [{ name: "Former Employer (invented)", status: "closed" }],
+    ],
+  ])("the employers come from the registry: %s", (_, text, want) => {
+    expect(employersOf(entitiesIn(files(text)))).toEqual(want);
+  });
+
+  const ledger = (kind: string, ref: string) => ({
+    value: "1000",
+    source: { kind, ref },
+    rationale: "box 1",
+    recorded_on: "2027-01-31",
+  });
+  test.each([
+    ["a W-2 filed in the data root", { kind: "sourced", ...ledger("document", "2026/Income/W-2 Example Employer.pdf") }, true],
+    ["a W2 without the hyphen", { kind: "sourced", ...ledger("document", "2026/W2_example.pdf") }, true],
+    ["a stale entry the file moved past", { kind: "sourced-stale", live_value: "900", ...ledger("document", "2026/W-2.pdf") }, false],
+    ["a paystub document", { kind: "sourced", ...ledger("document", "2026/Income/paystub-2026-12.pdf") }, false],
+    ["a document only mentioning W-2 inside a word", { kind: "sourced", ...ledger("document", "2026/NW-25 summary.pdf") }, false],
+    ["the owner's word", { kind: "sourced", ...ledger("owner", "W-2 per the owner") }, false],
+    ["a CLI pull", { kind: "sourced", ...ledger("cli", "insp w2") }, false],
+    ["a machine stamp", { kind: "pulled", provider: "insp", as_of: "2026-12-01" }, false],
+    ["no trail", undefined, false],
+  ])("a figure is the W-2's own only from a W-2 document: %s", (_, trail, want) => {
+    expect(fromW2(trail as FigureTrail | undefined)).toBe(want);
+    expect(wagesSource(trail as FigureTrail | undefined).fromW2).toBe(want);
+  });
+
+  test("a figure from paystubs is projected until the W-2 arrives; otherwise it is the scenario's", () => {
+    const pulled = wagesSource({ kind: "pulled", provider: "insp", as_of: "2026-12-01" });
+    expect(pulled.text).toMatch(/^From paystubs \(insp, as of 2026-12-01\), projected to the year end/);
+    expect(wagesSource({ kind: "pulled" }).text).toMatch(/^From paystubs \(the payroll feed, as of the last pull\)/);
+    expect(wagesSource(undefined).text).toMatch(/^Entered in the scenario/);
+  });
+
+  test("the screen shows the employer, the pay and the withholding, each with its rule", () => {
+    render(<Wages estimate={ok(est)} employers={employersOf(entitiesIn(demoFiles))} />);
+    expect(screen.getByRole("heading", { level: 1, name: "Wages" })).toBeTruthy();
+    expect(screen.getByText("Example Employer Inc. (invented)")).toBeTruthy();
+    expect(screen.getByText("Federal tax withheld for the year")).toBeTruthy();
+    const tip = open("About Federal income tax withheld (W-2 box 2)");
+    expect(tip.textContent).toContain("$20,000 withheld through Dec 14, 2026, and $2,000 more planned by the year end.");
+    expect(screen.getByTestId("wages-source").textContent).toMatch(/^Entered in the scenario/);
+  });
+});
+
+describe("trading", () => {
+  test("the 1099-Bs are due February 15 of the next year", () => {
+    expect(due1099B(2026)).toBe("2027-02-15");
+  });
+
+  test.each([
+    ["the demo's as-of date", "2026-12-14", true],
+    ["the day before they are due", "2027-02-14", true],
+    ["the day they are due", "2027-02-15", false],
+    ["after", "2027-03-01", false],
+    ["no as-of date", undefined, true],
+  ])("estimated until the 1099-Bs are due: %s", (_, asOf, before) => {
+    expect(stillEstimated({ ...est, as_of: asOf } as Estimate).before).toBe(before);
+  });
+
+  test("what is not settled: sales with no purchase, open option lots, loss washed into next year", () => {
+    const r = est.realized!;
+    expect(stillEstimated(est).open).toEqual([]);
+    expect(stillEstimated(est).from).toBe("the trades Example Brokerage (invented) and Sample Brokerage (invented) show day by day");
+    const unsettled = {
+      ...est,
+      realized: {
+        ...r,
+        unmatched_closes: 1,
+        unresolved_option_lots: 3,
+        wash_sales: { ...r.wash_sales!, deferred_into_next_year: { amount: "500.00" } },
+      },
+    } as Estimate;
+    expect(stillEstimated(unsettled).open).toEqual([
+      "1 sale with no purchase found in the captured trades, so no basis yet",
+      "3 option lots still open, whose outcome is not known yet",
+      "$500 of loss washed by purchases early next year",
+    ]);
+    expect(stillEstimated({ ...est, realized: undefined }).from).toBe("the scenario's figures");
+  });
+
+  test("a book's wash-sale loss is summed across its terms", () => {
+    const term = (wash: string) => ({ proceeds: "0", cost_basis: "0", gain: "0", wash_disallowed: wash, loss_deferred: "0" });
+    const b = { label: "Sample Brokerage (invented)", short_term: term("1000"), long_term: term("250"), section_1256: term("0") };
+    expect(bookWashTotal(b as unknown as RealizedBook)).toBe(1250);
+    expect(bookWashTotal({ ...b, section_1256: undefined } as unknown as RealizedBook)).toBe(1250);
+  });
+
+  test("where a wash sale's disallowed loss went", () => {
+    const w = est.realized!.wash_sales!;
+    expect(washWhy(w)).toBe(
+      "$1,000 of loss on 1 sale was disallowed. The replacement shares were sold within the year, so the loss already counts in this year's gains.",
+    );
+    const spread = {
+      ...w,
+      pairs_affected: 2,
+      disallowed_total: { amount: "3000.00" },
+      deferred_into_open_basis: { amount: "1000.00" },
+      deferred_into_next_year: { amount: "1000.00" },
+      disallowed_by_retirement: { amount: "1000.00" },
+    };
+    expect(washWhy(spread)).toBe(
+      "$3,000 of loss on 2 sales was disallowed. $1,000 of it is in the basis of shares still held, and comes back when they are sold. $1,000 moved into shares bought early next year. $1,000 was washed by purchases in a retirement account and is lost.",
+    );
+    expect(washWhy({ ...w, disallowed_total: { amount: "0.00" } })).toMatch(/^No loss in the captured trades/);
+  });
+
+  test("a split's shares after it, and what is not settled about one", () => {
+    const s = est.realized!.splits![0]!;
+    expect(splitSharesAfter(s)).toBe(200);
+    expect(splitSharesAfter({ ...s, ratio: { new: 1, old: 10 }, held_before: "250" })).toBe(25);
+    expect(splitSharesAfter({ ...s, ratio: null } as unknown as RealizedSplit)).toBeNull();
+    expect(splitSharesAfter({ ...s, held_before: undefined } as unknown as RealizedSplit)).toBeNull();
+    const odd = { ...s, ratio: null, cash_in_lieu: { amount: "12.00" }, problems: ["no purchase found"] };
+    expect(splitWhy(odd as unknown as RealizedSplit)).toBe(
+      "SAMPLE split Ratio unknown on Jul 1, 2026. $12 paid for a fractional share counts as a sale of it. Not settled: no purchase found.",
+    );
+  });
+
+  test("until then the figures say they are estimated, and name what is not settled", () => {
+    const unsettled = { ...est, realized: { ...est.realized!, unmatched_closes: 2 } };
+    render(<StillEstimated est={unsettled} />);
+    const note = screen.getByTestId("trading-estimated");
+    expect(note.textContent).toContain("Estimated until the 1099-Bs arrive");
+    expect(note.textContent).toContain("Form 1099-B by Feb 15, 2027");
+    expect(within(note).getByRole("list", { name: "Not settled yet" }).textContent).toContain("2 sales with no purchase found");
+    cleanup();
+    render(<StillEstimated est={{ ...est, as_of: "2027-02-20" }} />);
+    expect(screen.getByTestId("trading-estimated").textContent).toContain("Check these against the 1099-Bs");
+  });
+
+  test("each brokerage, the wash sale, the split and the carryover, each with its rule", () => {
+    render(<Gains estimate={ok(est)} />);
+    expect(screen.getByRole("heading", { level: 1, name: "Trading" })).toBeTruthy();
+    const sample = screen.getByRole("list", { name: "Sample Brokerage (invented): gains" });
+    expect(within(sample).getByText("Loss disallowed by wash sales")).toBeTruthy();
+    // A term with no sales is left out.
+    const example = screen.getByRole("list", { name: "Example Brokerage (invented): gains" });
+    expect(within(example).queryByText("Long-term")).toBeNull();
+    expect(screen.getByText("SAMPLE, 2-for-1")).toBeTruthy();
+    const split = open("About Stock splits");
+    expect(split.textContent).toContain("SAMPLE split 2-for-1 on Jul 1, 2026: 100 shares became 200");
+    expect(screen.getByText("Short-term, carried in")).toBeTruthy();
+    expect(screen.getAllByRole("heading", { name: "Gains by month" })).toHaveLength(1);
+  });
+});
+
+describe("small business", () => {
+  test("until the engine sends a business, it says so and lists the rules it will apply", () => {
+    render(<Business estimate={ok(est)} />);
+    expect(screen.getByTestId("business-waiting").textContent).toMatch(/^Not in the estimate yet/);
+    const rules = screen.getByRole("list", { name: "Schedule C rules" });
+    expect(within(rules).getAllByRole("listitem")).toHaveLength(BUSINESS_RULES.length);
+    expect(open("About Start-up costs").textContent).toContain("IRC § 195(b)");
+  });
+
+  test("a business the engine sends shows its figures and its rules in the engine's own words", () => {
+    const withBusiness: Estimate = {
+      ...est,
+      business: [
+        {
+          name: "Demo Studio (invented)",
+          net_profit: { amount: "10000.00" },
+          se_tax: { amount: "1400.00" },
+          rules: [
+            {
+              id: "startup-costs",
+              title: "Start-up costs",
+              explanation: "Invented explanation from the engine.",
+              citation: "IRC § 195(b)",
+              amount: { amount: "5000.00" },
+            },
+          ],
+        },
+      ],
+    };
+    render(<Business estimate={ok(withBusiness)} />);
+    expect(screen.queryByTestId("business-waiting")).toBeNull();
+    expect(screen.getByRole("heading", { name: "Demo Studio (invented)" })).toBeTruthy();
+    expect(screen.getByText("$10,000")).toBeTruthy();
+    const tip = open("About Start-up costs");
+    expect(tip.textContent).toContain("Invented explanation from the engine.");
+    expect(tip.textContent).toContain("IRC § 195(b)");
+  });
+});
+
+describe("rental", () => {
+  test("the worksheets' trails, and of them the ones behind depreciation", () => {
+    const t = { kind: "pulled" } as FigureTrail;
+    const provenance = {
+      wages: t,
+      "schedule_e.0.rents": t,
+      "schedule_e.0.depreciation": t,
+      "schedule_e.1.assets.0.basis": t,
+      schedule_e_note: t,
+    };
+    expect(rentalPaths(provenance)).toEqual({
+      all: ["schedule_e.0.rents", "schedule_e.0.depreciation", "schedule_e.1.assets.0.basis"],
+      depreciation: ["schedule_e.0.depreciation", "schedule_e.1.assets.0.basis"],
+    });
+    expect(rentalPaths(undefined)).toEqual({ all: [], depreciation: [] });
+  });
+
+  test.each([
+    ["not passive", { non_passive: true }, /^The rental is not passive/],
+    ["sold", { disposed: true, released: { amount: "4000.00" } }, /^The rental was sold this year, so \$4,000/],
+    ["a profit", { rental_net: { amount: "3000.00" } }, /^The rental made money/],
+  ])("what the passive limit did: %s", (_, p, want) => {
+    expect(passiveWhy(p as Parameters<typeof passiveWhy>[0])).toMatch(want);
+  });
+
+  test("the Schedule E result and the passive limit, with why the loss is suspended", () => {
+    render(<Rental estimate={ok(est)} />);
+    expect(screen.getByRole("heading", { level: 1, name: "Rental" })).toBeTruthy();
+    expect(screen.getByText("Suspended, carried to next year")).toBeTruthy();
+    const tip = open("About Passive activity loss limit");
+    expect(tip.textContent).toContain("Income for the allowance is $198,000, so the allowance is $0.");
+  });
+
+  test("no rental, no figures", () => {
+    const none = { ...est, income: { ...est.income, schedule_e_net: { amount: "0.00" }, passive: undefined } };
+    render(<Rental estimate={ok(none)} />);
+    expect(screen.getByText("No rental in 2026")).toBeTruthy();
+  });
+});

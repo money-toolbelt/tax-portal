@@ -8,7 +8,10 @@ import { Section } from "../components/overview/ui";
 import "../components/overview/overview.css";
 import type { EstimateState } from "../estimate/compute";
 import { dollars, num } from "../estimate/summary";
+import { stillEstimated } from "../rules/why";
 import type { Estimate } from "../types";
+import { href, type Screen } from "../routes";
+import { ChevronRight, ICONS } from "../shell/icons";
 import { asOfLine, PageHead, WithEstimate } from "./common";
 
 const minus = (m?: { amount: string } | null) => ((num(m) ?? 0) > 0 ? `−${dollars(m)}` : dollars(m));
@@ -22,6 +25,7 @@ export function Income({ estimate }: { estimate: EstimateState }) {
           <>
             <PageHead title="Income" overline={asOfLine(est)} />
             <IncomeHero est={est} />
+            <ByKind est={est} />
             <WhereItSits est={est} />
             <IncomeBySource est={est} trails={trails} />
             <ToTaxable est={est} />
@@ -33,6 +37,61 @@ export function Income({ estimate }: { estimate: EstimateState }) {
         );
       }}
     </WithEstimate>
+  );
+}
+
+/** The kinds of income, each a section of its own with its rules. */
+export function kindsOf(est: Estimate): { id: Screen; name: string; value: string; hint: string }[] {
+  const c = est.income?.capital;
+  const before1099B = stillEstimated(est).before;
+  const business = est.business ?? [];
+  const rental = est.income?.schedule_e_net;
+  return [
+    { id: "wages", name: "Wages", value: dollars(est.income?.total_wages ?? est.income?.wages), hint: "W-2: certain once the forms are in" },
+    {
+      id: "gains",
+      name: "Trading",
+      value: dollars(c?.net_total),
+      hint: before1099B ? "Estimated until the 1099-Bs arrive" : "Check against the 1099-Bs",
+    },
+    {
+      id: "business",
+      name: "Small business",
+      value: business.length > 0 ? dollars({ amount: String(business.reduce((a, b) => a + (num(b.net_profit) ?? 0), 0)) }) : "—",
+      hint: business.length > 0 ? "Schedule C" : "Schedule C: not in the estimate yet",
+    },
+    { id: "rental", name: "Rental", value: (num(rental) ?? 0) !== 0 ? dollars(rental) : "—", hint: "Schedule E" },
+  ];
+}
+
+function ByKind({ est }: { est: Estimate }) {
+  return (
+    <section className="panel" aria-labelledby="kinds-title">
+      <div className="panel-head">
+        <h2 id="kinds-title">By kind of income</h2>
+        <p>Each kind has its own rules. Open one for its figures and what each rule does.</p>
+      </div>
+      <ul className="group group-flush" aria-label="Kinds of income">
+        {kindsOf(est).map((k) => {
+          const Icon = ICONS[k.id];
+          return (
+            <li key={k.id}>
+              <a className="row-link" href={href(k.id)}>
+                <span className="row-icon">
+                  <Icon size={18} />
+                </span>
+                <span className="row-label">
+                  {k.name}
+                  <small>{k.hint}</small>
+                </span>
+                <span className="row-value">{k.value}</span>
+                <ChevronRight className="chev" size={18} />
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }
 

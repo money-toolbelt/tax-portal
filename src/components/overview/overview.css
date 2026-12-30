@@ -132,6 +132,31 @@
   padding-top: 6px;
   border-top: 1px solid var(--line);
 }
+.rule {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.rule-title {
+  font-weight: 600;
+}
+.rule-part {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 2px;
+}
+.rule-part .trail-k {
+  flex: none;
+}
+.rule-trails {
+  display: block;
+}
+.rule-cites a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
 .trail-path {
   display: block;
   margin-bottom: 2px;
@@ -144,4 +169,34 @@
 .figure-list li.figure-focus {
   background: var(--tint);
   border-radius: 8px;
+}
+
+/* --- Income sections -------------------------------------------------- */
+
+.panel .group.group-flush {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  margin: 0 -14px -6px;
+}
+.estimated {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.estimated p {
+  margin: 0;
+}
+.estimated-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.estimated-open {
+  margin: 0;
+  padding-left: 1.1rem;
+  font-size: 0.875rem;
+}
+.book-rows + .book-rows {
+  margin-top: 14px;
 }

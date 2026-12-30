@@ -5,7 +5,10 @@ import { ChevronRight, ICONS, Person } from "../shell/icons";
 import { PageHead } from "./common";
 
 const HINTS: Record<string, string> = {
-  gains: "Short- and long-term results",
+  wages: "W-2 pay and what was withheld",
+  gains: "Gains by brokerage, wash sales and splits",
+  business: "Schedule C: costs, depreciation, SE tax",
+  rental: "Schedule E and the passive loss limit",
   deductions: "Standard, itemized and credits",
   year: "Rates, brackets and limits",
   sources: "Files and how fresh they are",

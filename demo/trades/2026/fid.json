@@ -1,0 +1,84 @@
+{
+  "schema": "tax-trades/v1",
+  "provider": "fid",
+  "year": 2026,
+  "as_of": "2026-12-14",
+  "note": "Demo household (invented): the provider id only selects the engine's reader; every trade, symbol and figure is made up.",
+  "sources": {
+    "brokerage-transaction-list/v1": {
+      "schema": "brokerage-transaction-list/v1",
+      "items": [
+        {
+          "id": "304",
+          "date": "2026-09-21",
+          "type": "TRADE",
+          "symbol": "SAMPLE",
+          "quantity": "-200",
+          "net_amount": {
+            "amount": "12000",
+            "currency": "USD"
+          },
+          "position_effect": "CLOSING",
+          "status": "VALID",
+          "registration": "INDIVIDUAL",
+          "is_retirement": false
+        },
+        {
+          "id": "303",
+          "date": "2026-07-01",
+          "type": "RECEIVE_AND_DELIVER",
+          "symbol": "SAMPLE",
+          "quantity": "200",
+          "net_amount": {
+            "amount": "0",
+            "currency": "USD"
+          },
+          "activity_type": "split",
+          "corporate_action_id": "2026-07-01-SAMPLE-2-FOR-1",
+          "split_ratio": {
+            "new": "2",
+            "old": "1"
+          },
+          "status": "VALID",
+          "registration": "INDIVIDUAL",
+          "is_retirement": false
+        },
+        {
+          "id": "302",
+          "date": "2026-07-01",
+          "type": "RECEIVE_AND_DELIVER",
+          "symbol": "SAMPLE",
+          "quantity": "-100",
+          "net_amount": {
+            "amount": "0",
+            "currency": "USD"
+          },
+          "activity_type": "split",
+          "corporate_action_id": "2026-07-01-SAMPLE-2-FOR-1",
+          "split_ratio": {
+            "new": "2",
+            "old": "1"
+          },
+          "status": "VALID",
+          "registration": "INDIVIDUAL",
+          "is_retirement": false
+        },
+        {
+          "id": "301",
+          "date": "2026-01-12",
+          "type": "TRADE",
+          "symbol": "SAMPLE",
+          "quantity": "100",
+          "net_amount": {
+            "amount": "-10000",
+            "currency": "USD"
+          },
+          "position_effect": "OPENING",
+          "status": "VALID",
+          "registration": "INDIVIDUAL",
+          "is_retirement": false
+        }
+      ]
+    }
+  }
+}

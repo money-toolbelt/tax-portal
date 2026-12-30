@@ -12,7 +12,7 @@ import { DEMO_AS_OF } from "../demo";
 import { day } from "../estimate/summary";
 import { Alert, Document, External } from "../shell/icons";
 import { PageHead } from "./common";
-import { entitiesIn } from "./Sources";
+import { entitiesIn } from "../estimate/registry";
 
 /** The moment the demo is read as of: its index is current then. */
 const DEMO_NOW = Date.parse(`${DEMO_AS_OF}T12:00:00Z`);
