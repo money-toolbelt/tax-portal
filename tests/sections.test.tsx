@@ -17,12 +17,15 @@ import { employersOf, entitiesIn } from "../src/estimate/registry";
 import {
   bookWashTotal,
   due1099B,
+  assetRule,
   distinctNames,
   earnerLabel,
   passiveWhy,
   rentalExpenses,
+  scheduleCLine,
   splitSharesAfter,
   splitWhy,
+  ssWagesAssumedNote,
   stillEstimated,
   wageLineName,
   wageLineTitle,
@@ -127,10 +130,15 @@ describe("the kinds of income", () => {
     expect(kindsOf(est).map((k) => [k.id, k.name, k.value])).toEqual([
       ["wages", "Wages", "$180,000"],
       ["gains", "Trading", "$14,000"],
-      ["business", "Small business", "—"],
+      ["business", "Small business", "$7,300"],
       ["rental", "Rental", "-$500"],
     ]);
     expect(kindsOf(est)[1]!.hint).toBe("Estimated until the 1099-Bs arrive");
+    expect(kindsOf(est)[2]!.hint).toBe("Schedule C, 2 businesses");
+    expect(kindsOf({ ...est, business: undefined })[2]).toMatchObject({
+      value: "—",
+      hint: "Schedule C: not in the estimate yet",
+    });
     expect(kindsOf({ ...est, as_of: "2027-02-15" })[1]!.hint).toBe("Check against the 1099-Bs");
   });
 });
@@ -353,41 +361,98 @@ describe("trading", () => {
 });
 
 describe("small business", () => {
-  test("until the engine sends a business, it says so and lists the rules it will apply", () => {
-    render(<Business estimate={ok(est)} />);
-    expect(screen.getByTestId("business-waiting").textContent).toMatch(/^Not in the estimate yet/);
+  test("Schedule C's lines by name, the rule behind each asset, and the assumed-wages note", () => {
+    expect(["13", "24b", "27a", "99"].map(scheduleCLine)).toEqual([
+      "Depreciation and section 179",
+      "Deductible meals",
+      "Other expenses",
+      "Line 99",
+    ]);
+    const m = (amount: string) => ({ amount, currency: "USD" });
+    const asset = { item: "x", business_cost: m("1.00"), placed_in_service: null, deduction: m("1.00") };
+    expect(assetRule({ ...asset, section_179_allowed: m("1.00") })).toBe("sec179");
+    expect(assetRule({ ...asset, section_179_allowed: m("0.00"), bonus: m("1.00") })).toBe("bonus");
+    expect(assetRule(asset)).toBe("macrs.gds");
+    expect(ssWagesAssumedNote("taxpayer")).toBe(
+      "Taxpayer: Social Security wages were assumed to be $0. Enter W-2 boxes 3 and 7 (social_security_wages) to make the wage-base cap exact.",
+    );
+    expect(ssWagesAssumedNote("spouse")).toContain("(spouse_social_security_wages)");
+  });
+
+  test("an older engine: not in the estimate yet, with the rules it will apply", () => {
+    render(<Business estimate={ok({ ...est, business: undefined })} />);
+    expect(screen.getByTestId("business-none").textContent).toMatch(/^Not in the estimate yet/);
     const rules = screen.getByRole("list", { name: "Schedule C rules" });
     expect(within(rules).getAllByRole("listitem")).toHaveLength(BUSINESS_RULES.length);
     expect(open("About Start-up costs").textContent).toContain("IRC § 195(b)");
   });
 
-  test("a business the engine sends shows its figures and its rules in the engine's own words", () => {
-    const withBusiness: Estimate = {
-      ...est,
-      business: [
-        {
-          name: "Demo Studio (invented)",
-          net_profit: { amount: "10000.00" },
-          se_tax: { amount: "1400.00" },
-          rules: [
-            {
-              id: "startup-costs",
-              title: "Start-up costs",
-              explanation: "Invented explanation from the engine.",
-              citation: "IRC § 195(b)",
-              amount: { amount: "5000.00" },
-            },
-          ],
-        },
-      ],
-    };
-    render(<Business estimate={ok(withBusiness)} />);
-    expect(screen.queryByTestId("business-waiting")).toBeNull();
-    expect(screen.getByRole("heading", { name: "Demo Studio (invented)" })).toBeTruthy();
-    expect(screen.getByText("$10,000")).toBeTruthy();
-    const tip = open("About Start-up costs");
-    expect(tip.textContent).toContain("Invented explanation from the engine.");
-    expect(tip.textContent).toContain("IRC § 195(b)");
+  test("an engine that found no business says so for the year", () => {
+    render(<Business estimate={ok({ ...est, business: [] })} />);
+    expect(screen.getByTestId("business-none").textContent).toMatch(/^No business in 2026\./);
+  });
+
+  test("the demo's begun business: its lines, net profit, start-up costs and equipment", () => {
+    render(<Business estimate={ok(est)} />);
+    const [studio] = screen.getAllByTestId("business");
+    expect(studio!.getAttribute("aria-label")).toBe("Schedule C, Demo Design Studio (invented)");
+    const rows = within(studio!).getAllByRole("listitem").map((li) => li.textContent);
+    expect(rows[0]).toContain("Gross receipts");
+    expect(rows[0]).toContain("$15,000");
+    expect(rows.some((r) => r?.includes("Supplies") && r.includes("$1,500"))).toBe(true);
+    expect(rows.at(-1)).toContain("Net profit");
+    expect(rows.at(-1)).toContain("$7,300");
+    const net = open("About Schedule C: profit or loss from a business, Demo Design Studio (invented)");
+    const link = within(net).getAllByRole("link")[0]!;
+    expect(link.getAttribute("href")).toBe("https://www.law.cornell.edu/uscode/text/26/61");
+    const startup = screen.getByRole("list", { name: "Start-up costs, Demo Design Studio (invented)" });
+    expect(startup.textContent).toContain("$3,000");
+    const equipment = screen.getByRole("list", { name: "Equipment, Demo Design Studio (invented)" });
+    expect(equipment.textContent).toContain("laptop");
+    expect(screen.getByRole("list", { name: "Section 179 limits" }).textContent).toContain("$2,000");
+  });
+
+  test("self-employment tax and the QBI deduction, each with the engine's rule", () => {
+    render(<Business estimate={ok(est)} />);
+    const se = screen.getByRole("list", { name: "Self-employment tax, Demo Design Studio (invented)" });
+    const rows = within(se).getAllByRole("listitem").map((li) => li.textContent);
+    expect(rows[0]).toContain("$754");
+    expect(rows[1]).toContain("$377");
+    expect(rows[2]).toContain("$1,385");
+    expect(open("About Self-employment tax, Demo Design Studio (invented)").textContent).toContain("IRC § 1401(a)");
+    expect(open("About Qualified business income deduction, Demo Design Studio (invented)").textContent).toContain(
+      "IRC § 199A",
+    );
+  });
+
+  test("the household's Schedule SE and QBI cards, from the recorded box 3 wages", () => {
+    render(<Business estimate={ok(est)} />);
+    const se = screen.getByRole("list", { name: "Schedule SE" });
+    expect(se.textContent).toContain("W-2 boxes 3 and 7");
+    expect(se.textContent).toContain("$4,500");
+    expect(screen.queryByTestId("ss-wages-assumed")).toBeNull();
+    expect(screen.getByRole("list", { name: "Schedule SE totals" }).textContent).toContain("$377");
+    const qbi = screen.getByRole("list", { name: "QBI deduction" });
+    expect(within(qbi).getAllByRole("listitem").at(-1)!.textContent).toContain("$1,385");
+  });
+
+  test("Social Security wages not recorded: a plain note says they were assumed", () => {
+    const people = est.schedule_se!.people.map((p) => ({ ...p, social_security_wages_assumed: true }));
+    render(<Business estimate={ok({ ...est, schedule_se: { ...est.schedule_se!, people } })} />);
+    expect(screen.getByTestId("ss-wages-assumed").textContent).toMatch(/^Taxpayer: Social Security wages were assumed/);
+    expect(screen.getByRole("list", { name: "Schedule SE" }).textContent).toContain("Assumed, not recorded");
+  });
+
+  test("the business not begun says so, with its start-up costs waiting and no SE card", () => {
+    render(<Business estimate={ok(est)} />);
+    const callout = screen.getByTestId("business-not-begun").textContent;
+    expect(callout).toContain("Not begun yet.");
+    expect(callout).toContain("Its $1,200 of start-up costs carry to the year it begins.");
+    expect(callout).toContain("IRC § 195(b)");
+    expect(screen.getByRole("heading", { name: "Sample Bakery (invented)" })).toBeTruthy();
+    expect(screen.queryByRole("list", { name: "Self-employment tax, Sample Bakery (invented)" })).toBeNull();
+    const rules = screen.getByRole("list", { name: "Rules applied, Sample Bakery (invented)" });
+    expect(within(rules).getAllByRole("listitem").length).toBeGreaterThan(0);
   });
 });
 
@@ -421,7 +486,7 @@ describe("rental", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Rental" })).toBeTruthy();
     expect(screen.getByText("Suspended, carried to next year")).toBeTruthy();
     const tip = open("About Passive activity loss limit");
-    expect(tip.textContent).toContain("Income for the allowance is $198,000, so the allowance is $0.");
+    expect(tip.textContent).toContain("Income for the allowance is $204,923, so the allowance is $0.");
   });
 
   test("a property's expense lines: the form's order, zeros left out, a new line by its own name", () => {

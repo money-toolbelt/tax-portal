@@ -31,11 +31,13 @@ worker): add it to the home screen from Safari or Chrome.
   the figures came from the W-2s or from paystubs. Trading says what stays estimated until the 1099-Bs arrive
   (February 15), then the gains by month, each brokerage's short- and
   long-term results, wash sales, splits, sales by symbol and capital loss
-  carryovers. Small business lists the Schedule C rules until the engine
-  sends `business[]` (a provisional shape in `src/types.ts`,
-  `ScheduleCBusiness`, proposed in money-toolbelt/tax-engine#24); then it
-  shows each business with the engine's own explanation and citation for
-  every rule. Rental shows the Schedule E result, a card per
+  carryovers. Small business shows each business on
+  Schedule C (`business[]`): receipts, each Part II line, net profit,
+  start-up costs, equipment and the Form 4562 section 179 limits, with the
+  engine's own explanation and citation for every rule it applied. A
+  business not begun yet says so, with its start-up costs waiting for the
+  year it begins. Self-employment tax and the QBI deduction read "not
+  computed yet" until the engine works them out. Rental shows the Schedule E result, a card per
   property (rents, each expense line, depreciation, net) and the passive
   loss limit.
   Every rule has an "i" tip: what the rule is, why the figure is what it is,

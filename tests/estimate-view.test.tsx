@@ -110,7 +110,7 @@ describe("the demo, computed by the engine", () => {
 
 describe("the overview's figures", () => {
   test("a refund, the payments, and the next installment after the as-of date", () => {
-    expect(headline(est)).toMatchObject({ title: "Refund of about $3,340", tone: "positive" });
+    expect(headline(est)).toMatchObject({ title: "Refund of about $1,368", tone: "positive" });
     expect(paid(est)?.amount).toBe("24000.00");
     expect(nextDue(est)).toMatchObject({ kind: "installment", due: "2027-01-15", pay: 0, index: 4, of: 4 });
     expect(nextDue({ ...est, as_of: "2027-02-01" })).toEqual({ kind: "none" });
@@ -133,7 +133,7 @@ describe("the overview's figures", () => {
 describe("the screens", () => {
   test("the overview shows the headline and links every drill-down", () => {
     render(<Overview estimate={{ kind: "ok", est, year: 2026 }} workspace={workspace} />);
-    expect(screen.getByTestId("headline").textContent).toBe("Refund of about $3,340");
+    expect(screen.getByTestId("headline").textContent).toBe("Refund of about $1,368");
     for (const name of [/^Income/, /^Wages/, /^Trading/, /^Deductions/, /^Payments/, /^Tax year/, /^Sources/]) {
       expect(screen.getByRole("link", { name })).toBeTruthy();
     }

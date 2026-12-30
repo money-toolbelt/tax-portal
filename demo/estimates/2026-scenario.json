@@ -29,6 +29,31 @@
     }
   ],
 
+  "social_security_wages": "180000",
+
+  "businesses": [
+    {
+      "id": "studio",
+      "name": "Demo Design Studio (invented)",
+      "began": "2026-03-01",
+      "gross_receipts": "15000",
+      "costs": [
+        { "date": "2026-01-15", "amount": "3000", "category": "legal_professional", "description": "formation (invented)" },
+        { "date": "2026-04-01", "amount": "1500", "category": "supplies" },
+        { "date": "2026-05-01", "amount": "1200", "category": "utilities" },
+        { "date": "2026-03-20", "amount": "2000", "category": "equipment", "item": "laptop",
+          "placed_in_service": "2026-03-20", "section_179": true }
+      ]
+    },
+    {
+      "id": "bakery",
+      "name": "Sample Bakery (invented)",
+      "costs": [
+        { "date": "2026-10-01", "amount": "1200", "category": "advertising", "description": "opening flyers (invented)" }
+      ]
+    }
+  ],
+
   "itemized": {
     "medical_paid": "2000",
     "salt_paid": "12000",

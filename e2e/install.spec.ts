@@ -34,6 +34,6 @@ test("the service worker keeps the shell, so the app opens offline", async ({ pa
 
   await context.setOffline(true);
   await page.reload();
-  await expect(page.getByTestId("headline")).toHaveText("Refund of about $3,340");
+  await expect(page.getByTestId("headline")).toHaveText("Refund of about $1,368");
   await context.setOffline(false);
 });

@@ -200,8 +200,8 @@ describe("signed in", () => {
 describe("the demo household's screens", () => {
   test("the overview leads with the refund, the total tax, what was paid and the next due date", async () => {
     render(<App auth={auth({ kind: "signed-out", words: "" })} />);
-    expect((await screen.findByTestId("headline")).textContent).toBe("Refund of about $3,340");
-    expect(screen.getByTestId("total-tax").textContent).toBe("$20,660");
+    expect((await screen.findByTestId("headline")).textContent).toBe("Refund of about $1,368");
+    expect(screen.getByTestId("total-tax").textContent).toBe("$22,632");
     expect(screen.getByTestId("paid").textContent).toBe("$24,000");
     expect(screen.getByTestId("next-due").textContent).toMatch(/^Jan 15Nothing to pay4 of 4$/);
     expect(screen.getByRole("figure", { name: "Paid against required, by due date" })).toBeTruthy();
