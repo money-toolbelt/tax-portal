@@ -1,7 +1,7 @@
 // The page: the app bar, the navigation, and the screen the address names.
 // Below 900 px a drill-down is a sheet over its tab; from 900 px it is a page
 // of its own in the main column. Whose data it shows is either the demo
-// household (invented, bundled with the site) or the signed-in person's own
+// return (invented, bundled with the site) or the signed-in person's own
 // data root in Google Drive.
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -181,7 +181,7 @@ export function App({ auth }: { auth: Auth }) {
   );
   const showDemo = (
     <button type="button" className="btn" onClick={() => setSource("demo")}>
-      Show the demo household
+      Show the demo return
     </button>
   );
 

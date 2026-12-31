@@ -1,4 +1,4 @@
-// Sources: who the household's figures come from, every file in the data
+// Sources: who the return's figures come from, every file in the data
 // root and how fresh it is, where each input figure came from, the scenario
 // the estimate is computed from, and the engine that computed it.
 
@@ -29,7 +29,7 @@ export function Sources({ workspace, engine, estimate }: { workspace: Workspace;
   const paths = Object.keys(workspace.meta).sort();
   return (
     <>
-      <PageHead title="Sources" overline={workspace.source === "demo" ? "The demo household" : "Your data root in Google Drive"} />
+      <PageHead title="Sources" overline={workspace.source === "demo" ? "The demo return" : "Your data root in Google Drive"} />
 
       <Section title="Where the figures come from" subtitle="The employers, brokerages and banks the collector reads">
         {entities === null || entities.length === 0 ? (

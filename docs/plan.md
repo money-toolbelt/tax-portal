@@ -33,11 +33,11 @@ through the full `drive` scope. This plan calls it "the predecessor".
    Drive (the creator-portal pattern). A source reachable without the Mac
    moves off it, and never to a public repository's Actions.
 4. **Free services only, or our own.** A service qualifies only if it is
-   free permanently at one household's scale, with no card on file and no
+   free permanently at one person's scale, with no card on file and no
    billing account: GitHub Pages, public-repository Actions, Google Drive,
    Google Cloud's free OAuth and Drive API quota, Apps Script on a consumer
-   account. A free trial, a time-limited free tier or a capped tier the
-   household outgrows does not qualify.
+   account. A free trial, a time-limited free tier or a capped tier one
+   person outgrows does not qualify.
 5. **The predecessor keeps working until cutover.** Nothing retires until
    the [cutover criteria](#7-migration-and-cutover) hold.
 
@@ -68,7 +68,7 @@ through the full `drive` scope. This plan calls it "the predecessor".
 | Repository | Visibility | Holds | Never holds |
 |---|---|---|---|
 | `money-toolbelt/tax-engine` | Public, AGPL-3.0-only | Rust workspace with three parts. **tax-core** is the pure engine: estimate, realized gains, Schedule E, forms, exports, provenance, and data-contract types and schemas. **tax-wasm** is the wasm-bindgen wrapper with an npm package for the portal. The third part is the cited tax-year parameter files. | Figures, scenarios, captures |
-| `money-toolbelt/tax-portal` | Public, AGPL-3.0-only | The GitHub Pages PWA: sign-in, the Drive reader and writer, views, and a demo mode on an invented household. Also this plan. | A client secret (a browser client has none), any data |
+| `money-toolbelt/tax-portal` | Public, AGPL-3.0-only | The GitHub Pages PWA: sign-in, the Drive reader and writer, views, and a demo mode on an invented return. Also this plan. | A client secret (a browser client has none), any data |
 | `money-toolbelt/tax-collector` | Public, AGPL-3.0-only | `taxc`, the Mac CLI: provider orchestration, Drive upload via `pk-cli-drive` (`drive.file`), the launchd schedule, a document index, and `--json` read commands that agents use. | The owner's provider list, profiles, or schedules. Those are a settings file in the data root. |
 | Drive data root | Private (the owner's Drive) | Every personal fact: registry, scenarios, ledgers, captures, notes, document index, collector settings | — |
 
@@ -216,7 +216,7 @@ browser.
 The Google-account option is an Apps Script project with a time-driven
 trigger. Its secret sits in Script Properties, and it writes JSON straight to
 the data root. A consumer account's quotas are free and far above one
-household's needs:
+person's needs:
 
 - 20,000 URL fetches a day;
 - 6 minutes per run;
@@ -264,7 +264,7 @@ Rules for the script:
   later. A source whose key fails goes back to the Mac.
 
 The table classifies provider CLIs by how they sign in, which decides where
-they can run. Which providers a household uses is policy: the per-provider
+they can run. Which providers a person uses is policy: the per-provider
 table lives in the owner's Drive, next to `collector.json`, not here.
 
 | How the provider signs in | Pulled without the Mac? | Runs (phase 2) | Target |
@@ -279,7 +279,7 @@ table lives in the owner's Drive, next to `collector.json`, not here.
 
 ### Aggregators considered for D3
 
-None is free permanently at one household's scale. Neither SnapTrade nor
+None is free permanently at one person's scale. Neither SnapTrade nor
 Plaid documents realized gains or 1099 detail, so the brokers' 1099s would
 still come through the CLIs either way.
 
@@ -402,7 +402,7 @@ at a time.
 | Phase | Delivers | Exit check |
 |---|---|---|
 | 0. Plan | This document. The three repositories created per `new-repo`. Decisions D1 and D2 asked. | Repositories protected, reviewer bot has write access, CI green |
-| 1. Engine in the browser | tax-core holds the federal and state estimate with params, plus golden tests on invented households. tax-wasm wraps it. The portal has demo mode (invented household, computed in the page) and signed-in mode, which reads a scenario from Drive and shows the estimate. The Cloud project and clients exist. | The new engine and the predecessor give identical estimate JSON on every invented fixture. The portal is live on Pages. A signed-in owner sees an estimate computed from their own scenario. |
+| 1. Engine in the browser | tax-core holds the federal and state estimate with params, plus golden tests on invented returns. tax-wasm wraps it. The portal has demo mode (invented return, computed in the page) and signed-in mode, which reads a scenario from Drive and shows the estimate. The Cloud project and clients exist. | The new engine and the predecessor give identical estimate JSON on every invented fixture. The portal is live on Pages. A signed-in owner sees an estimate computed from their own scenario. |
 | 2. Collector | `taxc`: `drive login` (`drive.file`), `migrate`, `pull` (provider orchestration, exit-code branching, provenance stamps), `docs index`, `schedule install`, `doctor`, `--json` reads. | Migrated data root matches the old one file by file (checked on the Mac). Seven days of scheduled runs. |
 | 3. Views | Portal ports of Overview, Estimates (history, changes, split), Accounts, Holdings, Forms, Decisions, Knowledge, Documents, Checklist, and collector status | Each view renders the owner's data; demo-mode screenshots in each pull request |
 | 4. Remote writes | Hand figures with their trail, decisions, facts, checklist skips, registry edits, inbox upload; all confirm before writing | A write that races a collector run is refused and reloads |

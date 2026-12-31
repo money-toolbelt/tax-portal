@@ -1,5 +1,5 @@
 // The bar across the top (the app's name, and sign-in or the account), the
-// sample-data note over the demo household, and the account sheet.
+// sample-data note over the demo return, and the account sheet.
 
 import type { Source } from "../App";
 import type { AuthState } from "../auth/start";
@@ -51,14 +51,14 @@ export function AppBar({
   );
 }
 
-/** Above the demo household: what it is, and the way to one's own data. */
+/** Above the demo return: what it is, and the way to one's own data. */
 export function SampleBanner({ signedIn, onMine }: { signedIn: boolean; onMine: () => void }) {
   return (
     <div className="sample" role="note">
       <span className="sample-dot" aria-hidden="true" />
       <p>
         <strong>Sample data</strong>
-        {" · an invented household"}
+        {" · an invented return"}
       </p>
       {signedIn && (
         <button type="button" className="btn btn-small" onClick={onMine}>
@@ -107,7 +107,7 @@ export function AccountSheet({
               My data
             </button>
             <button type="button" className="segment" aria-pressed={source === "demo"} onClick={() => setSource("demo")}>
-              Demo household
+              Demo return
             </button>
           </div>
           {source === "drive" && (
@@ -125,7 +125,7 @@ export function AccountSheet({
           </button>
         </>
       ) : state.kind === "off" ? (
-        <p>Sign-in is not set up on this copy of the site, so it shows the demo household only.</p>
+        <p>Sign-in is not set up on this copy of the site, so it shows the demo return only.</p>
       ) : (
         <>
           <p>

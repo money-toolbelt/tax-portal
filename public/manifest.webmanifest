@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Tax portal",
   "short_name": "Tax",
-  "description": "The household's tax year at a glance, from your own Google Drive",
+  "description": "Your tax year at a glance, from your own Google Drive",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

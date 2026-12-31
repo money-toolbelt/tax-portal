@@ -1,6 +1,6 @@
 {
   "schema": "tax-docs-index/v1",
-  "note": "Demo household: every document, id and name here is invented. In the demo they open nothing.",
+  "note": "Demo return: every document, id and name here is invented. In the demo they open nothing.",
   "generated_at": "2026-12-13T09:00:00Z",
   "max_age_hours": 168,
   "stale_after": "2026-12-20T09:00:00Z",

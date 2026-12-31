@@ -1,6 +1,6 @@
 # The data root: how the portal finds and reads it
 
-The data root is the Google Drive folder that holds one household's tax data.
+The data root is the Google Drive folder that holds your tax data.
 The collector (`taxc`) creates it and writes to it. The portal reads it in the
 browser with the signed-in user's own token. This page is the contract between
 the two. Code: `src/drive/root.ts`.
@@ -35,7 +35,7 @@ properties has { key='taxWorkspace' and value='root' }
   rename or move it.
 - No match: the portal says there is no data yet and that `taxc` creates it.
 - More than one match: the portal refuses to pick one and names
-  `taxc doctor`. A household has exactly one data root.
+  `taxc doctor`. There is exactly one data root.
 
 ## Reading
 
@@ -76,7 +76,7 @@ sign in again.
 The files under the root follow the predecessor's data contract: entities,
 `estimates/<year>-scenario.json` (`estimate-scenario/v1`), ledgers, captures
 and the per-year folders. Each file names its own `schema`. The demo
-household in `demo/` is a small, invented example of the layout.
+return in `demo/` is a small, invented example of the layout.
 
 ## The documents index
 
@@ -103,7 +103,7 @@ This is taxc's own rule (`stale_reason` in tax-collector's `src/docs.rs`):
 | `expired` | Now is a whole second or more past `stale_after` (whole seconds are compared, as taxc does), or `stale_after` is not `YYYY-MM-DDTHH:MM:SSZ` |
 
 When it is out of date, the screen says why and that `taxc docs index`
-refreshes it. The demo household's index is read as of the demo's own day,
+refreshes it. The demo return's index is read as of the demo's own day,
 so it reads as current.
 
 ## Writing (later phases)

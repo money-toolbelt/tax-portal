@@ -145,7 +145,7 @@ export interface Checklist {
   year: number;
   as_of: string;
   within_days: number;
-  /** The per-return view (`--owner`), or null for the whole household. */
+  /** The per-return view (`--owner`), or null for both people on the return. */
   owner_filter: "taxpayer" | "spouse" | null;
   expected: number;
   received: number;
@@ -403,7 +403,7 @@ export interface HoldingRow {
   /** The oldest stored-snapshot date among the contributing providers (fid
    *  serves its last imported export); null when every feed was live. */
   as_of?: string | null;
-  /** After-tax layer (fund tax-character × the household's next-dollar
+  /** After-tax layer (fund tax-character × the return's next-dollar
    *  rates) — every field null when the catalog has no entry for the
    *  symbol or the marginal rates are unavailable (never guessed). */
   keep_rate?: string | null;
@@ -1950,7 +1950,7 @@ export interface SocialSecurityWages {
 export interface WageLine {
   /** Dotted: `wages.payroll`, `wages.spouse_b.unlinked`. */
   id: string;
-  /** `null` for the household's own figures, else the `filing_split` spouse. */
+  /** `null` for the return's own figures, else the `filing_split` spouse. */
   earner: "spouse_a" | "spouse_b" | null;
   /** `payroll`: filled by a pull. `unlinked`: entered by hand for an employer
    *  no pull reaches. */

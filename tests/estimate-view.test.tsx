@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// The screens against the engine's tax-estimate/v1 DTO for the demo household
+// The screens against the engine's tax-estimate/v1 DTO for the demo return
 // (demo/: invented data), computed by the tax-wasm build engine.lock pins,
 // and the overview's sums of it.
 import { cleanup, render, screen } from "@testing-library/react";

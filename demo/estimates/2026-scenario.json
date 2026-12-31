@@ -2,7 +2,7 @@
   "schema": "estimate-scenario/v1",
   "tax_year": 2026,
   "filing_status": "mfj",
-  "note": "Demo household (invented): Avery and Jordan Example. Every figure is a round, made-up number.",
+  "note": "Demo return (invented): Avery and Jordan Example. Every figure is a round, made-up number.",
 
   "wages": "140000",
   "federal_withholding_ytd": "16000",

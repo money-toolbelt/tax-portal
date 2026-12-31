@@ -1,5 +1,5 @@
 // The year's estimate for a set of data-root files: the newest scenario's
-// year, computed by the engine. The demo household is computed the same way.
+// year, computed by the engine. The demo return is computed the same way.
 
 import { today, type Engine } from "../engine/engine";
 import { checkFiles, scenarioYears } from "../schemas";

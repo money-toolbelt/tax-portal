@@ -54,10 +54,10 @@ afterEach(() => {
 });
 
 describe("signed out", () => {
-  test("a visitor sees the demo household, marked as sample data, and can sign in", async () => {
+  test("a visitor sees the demo return, marked as sample data, and can sign in", async () => {
     const a = auth({ kind: "signed-out", words: "" });
     render(<App auth={a} />);
-    expect(screen.getByRole("note").textContent).toMatch(/Sample data.*invented household/);
+    expect(screen.getByRole("note").textContent).toMatch(/Sample data.*invented return/);
     expect(await screen.findByTestId("headline")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
     expect(a.signIns).toEqual([false]);
@@ -167,7 +167,7 @@ describe("signed in", () => {
     expect(await screen.findByText("Your Drive has been read again.")).toBeTruthy();
     // A trip to the demo and back does not keep it up past its 3 s.
     fireEvent.click(screen.getByRole("button", { name: /^Account/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Demo household" }));
+    fireEvent.click(screen.getByRole("button", { name: "Demo return" }));
     fireEvent.click(await screen.findByRole("button", { name: "Show my data" }));
     await waitFor(() => expect(screen.queryByText("Your Drive has been read again.")).toBeNull(), { timeout: 4000 });
     unmount();
@@ -189,7 +189,7 @@ describe("signed in", () => {
     await screen.findByText("$1,170 short");
     const reads = d.requests.length;
     fireEvent.click(screen.getByRole("button", { name: /^Account/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Demo household" }));
+    fireEvent.click(screen.getByRole("button", { name: "Demo return" }));
     expect(await screen.findByTestId("headline")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Show my data" }));
     expect(await screen.findByText("$1,170 short")).toBeTruthy();
@@ -197,7 +197,7 @@ describe("signed in", () => {
   });
 });
 
-describe("the demo household's screens", () => {
+describe("the demo return's screens", () => {
   test("the overview leads with the refund, the total tax, what was paid and the next due date", async () => {
     render(<App auth={auth({ kind: "signed-out", words: "" })} />);
     expect((await screen.findByTestId("headline")).textContent).toBe("Refund of about $1,368");
