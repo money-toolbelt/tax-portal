@@ -158,7 +158,7 @@ export function passiveWhy(p: PassiveLoss): string {
   return "The rental made money, so the limit takes nothing; a profit is passive income that frees suspended losses.";
 }
 
-/** Whose a wage line is, in words: nothing for the household's own figures,
+/** Whose a wage line is, in words: nothing for the return's own figures,
  *  else the scenario's name for the spouse. */
 export function earnerLabel(earner: WageLine["earner"] | "spouse"): string | undefined {
   if (earner === "spouse_a") return "Spouse A";

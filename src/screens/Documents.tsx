@@ -23,7 +23,7 @@ export function Documents({ workspace, now: given }: { workspace: Workspace; now
   const now = given ?? opened;
   const demo = workspace.source === "demo";
   const read = readIndex(workspace.files);
-  const overline = demo ? "The demo household" : "Tax Docs, linked in Google Drive";
+  const overline = demo ? "The demo return" : "Tax Docs, linked in Google Drive";
   const head = <PageHead title="Documents" overline={overline} />;
 
   if (read.kind === "none") {

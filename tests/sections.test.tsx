@@ -474,7 +474,7 @@ describe("small business", () => {
     );
   });
 
-  test("the household's Schedule SE and QBI cards, from the recorded box 3 wages", () => {
+  test("the return's Schedule SE and QBI cards, from the recorded box 3 wages", () => {
     render(<Business estimate={ok(est)} />);
     const se = screen.getByRole("list", { name: "Schedule SE" });
     const ssRow = within(se)

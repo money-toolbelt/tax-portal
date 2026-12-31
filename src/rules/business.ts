@@ -69,7 +69,7 @@ export function assetRule(a: BusinessAsset, applied: Set<string>): string | unde
   return listed.find((id) => (num(amount[id]) ?? 0) > 0) ?? listed[0];
 }
 
-/** Whose Schedule SE it is, in a household with two. */
+/** Whose Schedule SE it is, on a joint return with two. */
 export function seOwner(owner: string): string {
   return owner === "spouse" ? "Spouse" : "Taxpayer";
 }

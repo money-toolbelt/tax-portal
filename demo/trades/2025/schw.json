@@ -3,7 +3,7 @@
   "provider": "schw",
   "year": 2025,
   "as_of": "2025-12-31",
-  "note": "Demo household (invented): the provider id only selects the engine's reader; every trade, symbol and figure is made up.",
+  "note": "Demo return (invented): the provider id only selects the engine's reader; every trade, symbol and figure is made up.",
   "sources": {
     "brokerage-transaction-list/v1": {
       "schema": "brokerage-transaction-list/v1",

@@ -38,7 +38,7 @@ worker): add it to the home screen from Safari or Chrome.
   engine's own explanation and citation for every rule it applied. A
   business not begun yet says so, with its start-up costs waiting for the
   year it begins. Then Schedule SE for each person and the
-  household's QBI deduction (Form 8995), each with the engine's rule, and a
+  return's QBI deduction (Form 8995), each with the engine's rule, and a
   note where Social Security wages (W-2 boxes 3 and 7) were assumed. Rental shows the Schedule E result, a card per
   property (rents, each expense line, depreciation, net) and the passive
   loss limit.
@@ -78,7 +78,7 @@ GOOGLE_WEB_CLIENT_ID=… make build
 ```
 
 `make e2e` builds the site with a test client ID and runs `e2e/` against
-`vite preview`: every screen of the demo household renders its figures, never
+`vite preview`: every screen of the demo return renders its figures, never
 scrolls sideways and has 44 px tap targets; the sign-in's full-page redirect
 comes back to the start address with the token in `sessionStorage`; the
 service worker keeps only the site's own files and opens the app offline.
@@ -138,7 +138,7 @@ connections only to Google's API, so the page cannot fetch a `.wasm` file.
 engine without `estimate` gives a typed "not ready" result rather than an
 error.
 
-### The demo household
+### The demo return
 
 `demo/` is an invented data root, bundled with the site. It is what a visitor
 who has not signed in sees, marked "Sample data". The engine computes it in
@@ -163,7 +163,7 @@ secret: a browser client has none.
 ## What never goes in this repository
 
 Personal figures, documents, account lists, captured provider responses and
-settings. Those live in the owner's Drive. Fixtures and the demo household
+settings. Those live in the owner's Drive. Fixtures and the demo return
 are invented.
 
 ## License

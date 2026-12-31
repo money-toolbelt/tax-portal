@@ -3,7 +3,7 @@
 // equipment, and every rule the engine applied, in the engine's own words and
 // citations. A business not begun yet shows that plainly: its start-up costs
 // wait for the year it begins. Then Schedule SE for each person and the
-// § 199A deduction for the household, with a note where Social Security wages
+// § 199A deduction for the return, with a note where Social Security wages
 // were assumed.
 
 import type { ReactNode } from "react";
@@ -196,15 +196,15 @@ function SelfEmploymentCard({ b, name, tip }: { b: ScheduleCBusiness; name: stri
           extra={tip("se_tax.deduction")}
           value={dollars(b.se_tax_deduction)}
         />
-        <Row label="QBI deduction" hint="Before the household's income cap" extra={tip("qbi")} value={dollars(b.qbi_deduction)} />
+        <Row label="QBI deduction" hint="Before the return's income cap" extra={tip("qbi")} value={dollars(b.qbi_deduction)} />
       </ul>
     </Section>
   );
 }
 
-/** The engine's rules across every business, by id: the household cards
+/** The engine's rules across every business, by id: the return-wide cards
  *  explain themselves with the same words the business cards use. */
-function householdRules(est: Estimate): Map<string, BusinessRule> {
+function returnRules(est: Estimate): Map<string, BusinessRule> {
   const out = new Map<string, BusinessRule>();
   for (const b of est.business ?? []) for (const r of b.rules ?? []) if (!out.has(r.id)) out.set(r.id, r);
   return out;
@@ -219,7 +219,7 @@ function ruleTip(rules: Map<string, BusinessRule>, id: string, trails: TrailCtx,
 function ScheduleSECard({ est, trails }: { est: Estimate; trails: TrailCtx }) {
   const se = est.schedule_se;
   if (!se || se.people.length === 0) return null;
-  const rules = householdRules(est);
+  const rules = returnRules(est);
   const two = se.people.length > 1;
   const am = se.additional_medicare;
   return (
@@ -277,7 +277,7 @@ function ScheduleSECard({ est, trails }: { est: Estimate; trails: TrailCtx }) {
 function QbiCard({ est, trails }: { est: Estimate; trails: TrailCtx }) {
   const q = est.qbi;
   if (!q || (q.businesses ?? []).every((b) => (num(b.qbi) ?? 0) === 0)) return null;
-  const rules = householdRules(est);
+  const rules = returnRules(est);
   const over = (num(q.over_threshold) ?? 0) > 0;
   return (
     <Section title="Qualified business income deduction" subtitle={over ? "Form 8995-A" : "Form 8995"}>
@@ -293,7 +293,7 @@ function QbiCard({ est, trails }: { est: Estimate; trails: TrailCtx }) {
           />
         )}
         {q.minimum_applied && <Row label="Minimum deduction applied" extra={ruleTip(rules, "qbi.minimum", trails)} value="Yes" />}
-        <Row total label="QBI deduction" extra={ruleTip(rules, "qbi", trails, "the household")} value={dollars(q.deduction)} />
+        <Row total label="QBI deduction" extra={ruleTip(rules, "qbi", trails, "the return")} value={dollars(q.deduction)} />
         {(num(q.loss_carryforward) ?? 0) !== 0 && (
           <Row
             label="Loss carried to next year"

@@ -534,7 +534,7 @@ h1:focus,
   color: var(--muted);
 }
 
-/* The note over the demo household. */
+/* The note over the demo return. */
 .sample {
   display: flex;
   align-items: center;

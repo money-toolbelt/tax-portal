@@ -7,7 +7,7 @@ import { checkEntities, checkFiles, checkScenario, isAmount, scenarioYears } fro
 const walk = (dir: string): string[] =>
   readdirSync(dir).flatMap((n) => (statSync(join(dir, n)).isDirectory() ? walk(join(dir, n)) : [join(dir, n)]));
 
-describe("the demo household", () => {
+describe("the demo return", () => {
   test("every file under demo/ is bundled, by its data-root path", () => {
     const onDisk = walk("demo").map((f) => relative("demo", f)).sort();
     expect(Object.keys(demoFiles)).toEqual(onDisk);
@@ -26,7 +26,7 @@ describe("the demo household", () => {
     expect(scenario.note).toMatch(/invented/);
     const entities = JSON.parse(demoFiles["entities.json"] as string);
     for (const e of entities.entities) expect(e.name).toMatch(/\(invented\)$/);
-    expect(DEMO_LABEL).toBe("Demo household (invented)");
+    expect(DEMO_LABEL).toBe("Demo return (invented)");
   });
 
   test("its figures are round: whole hundreds", () => {

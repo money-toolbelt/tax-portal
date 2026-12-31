@@ -1,4 +1,4 @@
-// The demo household: an invented data root bundled with the site (demo/), so
+// The demo return: an invented data root bundled with the site (demo/), so
 // the public page shows something without anyone signing in. Same shape as a
 // Drive read: data-root-relative path to file text.
 
@@ -6,7 +6,7 @@ import type { FileMeta } from "./drive/root";
 
 const raw = import.meta.glob<string>("/demo/**/*.json", { query: "?raw", import: "default", eager: true });
 
-export const DEMO_LABEL = "Demo household (invented)";
+export const DEMO_LABEL = "Demo return (invented)";
 
 /** The day the demo is computed as of, so its figures and the installment
  *  due next stay the same from one visit to the next. Its trades capture is

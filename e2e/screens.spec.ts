@@ -1,10 +1,10 @@
-// Every screen of the demo household on a phone: its main figures render,
+// Every screen of the demo return on a phone: its main figures render,
 // nothing scrolls sideways, and every control is a 44 px target.
 
 import { expect, test } from "@playwright/test";
 import { expectNoSidewaysScroll, expectPhoneRules } from "./checks";
 
-// The demo household's figures (invented), as the engine computes them.
+// The demo return's figures (invented), as the engine computes them.
 const SCREENS: { hash: string; heading: string | RegExp; figures: (string | RegExp)[] }[] = [
   { hash: "#/", heading: "Refund of about $1,368", figures: ["$22,632", "$24,000", "Jan 15", "Paid against required"] },
   { hash: "#/income", heading: "Income", figures: ["$180,000", "$204,923", "$171,339", "Where your taxable income sits"] },
